@@ -126,6 +126,132 @@ public class Hotel
         return -1;
     }
 
+    public Room[] getRooms()
+    {
+        return rooms;
+    }
+
+    public Customer[] getCustomers()
+    {
+        return customers;
+    }
+
+    public int getCustomerCount()
+    {
+        return customerCount;
+    }
+
+    // Find a checked-in customer by IC number (checkout + receipt need this).
+    public Customer findCustomer(String noIc)
+    {
+        for (int i = 0; i < customerCount; i++)
+        {
+            if (customers[i].getNoIc().equals(noIc))
+            {
+                return customers[i];
+            }
+        }
+        return null;
+    }
+
+    // Price of one room type (0 if the type does not exist).
+    public double priceOf(String type)
+    {
+        for (int i = 0; i < rooms.length; i++)
+        {
+            if (rooms[i].getType().equals(type))
+            {
+                return rooms[i].getPrice();
+            }
+        }
+        return 0.0;
+    }
+
+    // Distinct room types, cheapest first - feeds the radio buttons.
+    public String[] getRoomTypes()
+    {
+        String[] found = new String[rooms.length];
+        int count = 0;
+
+        for (int i = 0; i < rooms.length; i++)
+        {
+            boolean seen = false;
+            for (int j = 0; j < count; j++)
+            {
+                if (found[j].equals(rooms[i].getType()))
+                {
+                    seen = true;
+                }
+            }
+            if (!seen)
+            {
+                found[count] = rooms[i].getType();
+                count++;
+            }
+        }
+
+        String[] types = new String[count];
+        for (int i = 0; i < count; i++)
+        {
+            types[i] = found[i];
+        }
+
+        // bubble sort by price, cheapest first
+        for (int i = 0; i < types.length - 1; i++)
+        {
+            for (int j = 0; j < types.length - 1 - i; j++)
+            {
+                if (priceOf(types[j]) > priceOf(types[j + 1]))
+                {
+                    String temp = types[j];
+                    types[j] = types[j + 1];
+                    types[j + 1] = temp;
+                }
+            }
+        }
+        return types;
+    }
+
+    // Admin: change the price of every room of one type (port of Room_Price_Edit).
+    public int updatePrice(String type, double newPrice)
+    {
+        int changed = 0;
+        for (int i = 0; i < rooms.length; i++)
+        {
+            if (rooms[i].getType().equals(type))
+            {
+                rooms[i].setPrice(newPrice);
+                changed++;
+            }
+        }
+        return changed;
+    }
+
+    // Number of rooms of one type that are already booked.
+    public int countBooked(String type)
+    {
+        int count = 0;
+        for (int i = 0; i < rooms.length; i++)
+        {
+            if (rooms[i].getType().equals(type) && !rooms[i].isAvailable())
+            {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    // Money that is currently booked in the hotel.
+    public double totalRevenue()
+    {
+        double total = 0;
+        for (int i = 0; i < customerCount; i++)
+        {
+            total = total + customers[i].calcTotal();
+        }
+        return total;
+    }
+
     // CRUD (Admin)
     
     // Summary (Admin)
