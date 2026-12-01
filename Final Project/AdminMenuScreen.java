@@ -1,16 +1,6 @@
 import javax.swing.*;
 import java.awt.*;
 
-/**
- * Screen 6 - Admin menu.
- *
- * Three big cards, one per admin module, exactly as the wireframe draws them.
- * Reached only through the password screen; if the session is not unlocked the
- * screen bounces straight back to it.
- *
- * @author Group CSC435
- * @version 2.0
- */
 public class AdminMenuScreen extends Screen
 {
     public AdminMenuScreen(MainFrame app)
@@ -21,6 +11,7 @@ public class AdminMenuScreen extends Screen
         add(buildCards(), BorderLayout.CENTER);
     }
 
+    // Menu
     private JPanel buildCards()
     {
         JPanel cards = new JPanel(new GridLayout(1, 3, 18, 0));

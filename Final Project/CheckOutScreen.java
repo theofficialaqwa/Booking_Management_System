@@ -2,20 +2,6 @@ import javax.swing.*;
 import javax.swing.border.*;
 import java.awt.*;
 
-/**
- * Screen 4 - Check-out.
- *
- * The guest gives an identity card number, the screen finds the booking and
- * shows the slip, and a second click settles it. Cash or card is recorded on
- * the Sale, so the payment method survives into the sales history.
- *
- * The slip is rebuilt (not the guest object) before the booking is removed:
- * checkOut() drops the Customer, and the receipt still needs its name, room
- * and total.
- *
- * @author Group CSC435
- * @version 2.0
- */
 public class CheckOutScreen extends Screen
 {
     private final JTextField icField = new JTextField();
@@ -28,7 +14,6 @@ public class CheckOutScreen extends Screen
 
     private final JButton confirmButton = new JButton("Confirm check-out");
 
-    /** The guest whose slip is on screen, or null when nothing is loaded. */
     private String pendingIc;
 
     public CheckOutScreen(MainFrame app)
@@ -44,8 +29,7 @@ public class CheckOutScreen extends Screen
         add(buildBody(), BorderLayout.CENTER);
     }
 
-    // ---------- layout ----------
-
+    // Layout
     private JPanel buildBody()
     {
         JPanel body = new JPanel(new BorderLayout(0, 14));
@@ -157,13 +141,12 @@ public class CheckOutScreen extends Screen
         return row;
     }
 
-    // ---------- actions ----------
-
     private String payment()
     {
         return cardButton.isSelected() ? "Card" : "Cash";
     }
 
+    // Actions
     private void search()
     {
         String ic = IdentityCard.clean(icField.getText());
@@ -189,7 +172,6 @@ public class CheckOutScreen extends Screen
             + (guest.getRoom().getRoomNo() + 1) + ". Confirm to settle.");
     }
 
-    /** Re-renders the slip; also used when the payment method changes. */
     private void refreshPreview()
     {
         if (pendingIc == null) return;
@@ -213,11 +195,8 @@ public class CheckOutScreen extends Screen
             return;
         }
 
-        // Read once: the radios are reset below, so payment() afterwards would
-        // always report Cash.
         String method = payment();
 
-        // Built before the booking is removed: the slip needs the guest.
         String slip = Receipts.build(guest, method, "Checked out - settled");
 
         double total = hotel().checkOut(pendingIc, method);
@@ -242,9 +221,8 @@ public class CheckOutScreen extends Screen
             + " recorded as " + method + ".");
     }
 
-    // ---------- refresh ----------
-
     @Override
+    // Refresh
     public void onShow()
     {
         pendingIc = null;

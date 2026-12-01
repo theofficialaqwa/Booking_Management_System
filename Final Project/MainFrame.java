@@ -4,17 +4,6 @@ import java.awt.event.*;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * The main window - a flow of screens instead of a row of tabs.
- *
- * Phase 1: the deck, the navigation and the home screen. Screens 2-9 are
- * placeholders that say what they will become; each later phase replaces one.
- *
- * The model (Hotel, Room, Customer) and DataManager are untouched.
- *
- * @author Group CSC435
- * @version 2.0
- */
 public class MainFrame extends JFrame
 {
     public static final String HOME = "home";
@@ -37,10 +26,8 @@ public class MainFrame extends JFrame
     private final RegisterScreen registerScreen;
     private final AccountManager accounts;
 
-    /** Who is signed in, or null. The admin is never an Account. */
     private Account currentAccount;
 
-    /** Set by signing in as staff; every admin screen checks it in onShow(). */
     private boolean adminUnlocked = false;
 
     public MainFrame()
@@ -51,8 +38,6 @@ public class MainFrame extends JFrame
         data = new DataManager();
         accounts = new AccountManager();
 
-        // Nothing is printed: a print makes BlueJ open its terminal window on
-        // top of the app, and the loaded data is visible on the screens anyway.
         data.load(hotel);
         accounts.load();
 
@@ -95,15 +80,13 @@ public class MainFrame extends JFrame
         go(HOME);
     }
 
-    // ---------- navigation ----------
-
+    // Navigation
     private void addScreen(String key, Screen screen)
     {
         screens.put(key, screen);
         deck.add(screen, key);
     }
 
-    /** Shows a screen and lets it refresh itself. */
     public void go(String key)
     {
         Screen screen = screens.get(key);
@@ -113,14 +96,12 @@ public class MainFrame extends JFrame
         screen.onShow();
     }
 
-    /** Jump to registration with the room type chosen on the floor plan. */
     public void openRegister(String type)
     {
         registerScreen.prefill(type);
         go(REGISTER);
     }
 
-    /** The screen currently on top. */
     private Screen current()
     {
         for (Screen screen : screens.values())
@@ -130,28 +111,11 @@ public class MainFrame extends JFrame
         return null;
     }
 
-    /** Still called by the old tabbed panels; refreshes what is on screen. */
-    public void refreshAll()
-    {
-        Screen screen = current();
-        if (screen != null) screen.onShow();
-    }
-
-    /** Called by every screen that changes the data - bookings and accounts. */
+    // Save
     public void save()
     {
         data.save(hotel);
         accounts.save();
-    }
-
-    /**
-     * Save without a dialog, for the old tabbed panels that call it after a
-     * booking. Kept while they are still in the tree; they go away in a later
-     * phase, and so does this method.
-     */
-    public void saveQuietly()
-    {
-        data.save(hotel);
     }
 
     public Hotel getHotel()
@@ -159,32 +123,29 @@ public class MainFrame extends JFrame
         return hotel;
     }
 
+    // Session
     public AccountManager accounts()
     {
         return accounts;
     }
 
-    /** The signed-in guest, or null for a visitor or the staff. */
     public Account currentAccount()
     {
         return currentAccount;
     }
 
-    /** A guest signed in: they are a Member while the session lasts. */
     public void signIn(Account account)
     {
         currentAccount = account;
         adminUnlocked = false;
     }
 
-    /** The staff signed in: no guest, only the admin side. */
     public void signInAsAdmin()
     {
         currentAccount = null;
         adminUnlocked = true;
     }
 
-    /** Ends whichever session is open and returns to the front page. */
     public void signOut()
     {
         currentAccount = null;
@@ -197,8 +158,7 @@ public class MainFrame extends JFrame
         return adminUnlocked;
     }
 
-    // ---------- menu ----------
-
+    // Menu
     private JMenuBar buildMenu()
     {
         JMenuBar bar = new JMenuBar();
@@ -234,8 +194,7 @@ public class MainFrame extends JFrame
         return bar;
     }
 
-    // ---------- start ----------
-
+    // Start
     public static void main(String[] args)
     {
         SwingUtilities.invokeLater(new Runnable()

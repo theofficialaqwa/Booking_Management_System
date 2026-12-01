@@ -2,19 +2,6 @@ import javax.swing.*;
 import javax.swing.border.*;
 import java.awt.*;
 
-/**
- * Screen 2 - Room availability.
- *
- * A floor plan instead of a grid: rooms 1-6 along the top corridor, the lift in
- * the middle, rooms 7-12 along the bottom, stairs opposite the lift. Green is
- * an empty room, red is a booked one, and the counts for the floor are under
- * the plan - the numbers live here, not on the home page.
- *
- * Clicking a room reports what it is. Booking starts in phase 3.
- *
- * @author Group CSC435
- * @version 2.0
- */
 public class AvailabilityScreen extends Screen
 {
     private static final int LIFT_COLUMN = 3;
@@ -33,8 +20,7 @@ public class AvailabilityScreen extends Screen
         add(buildLegend(), BorderLayout.SOUTH);
     }
 
-    // ---------- layout ----------
-
+    // Layout
     private JPanel buildTop()
     {
         JPanel top = new JPanel(new BorderLayout(10, 0));
@@ -102,6 +88,7 @@ public class AvailabilityScreen extends Screen
         return box;
     }
 
+    // Plan
     private JPanel buildPlan()
     {
         JPanel plan = new JPanel();
@@ -127,7 +114,6 @@ public class AvailabilityScreen extends Screen
             bottom.add(cell(1, col));
         }
 
-        // the corridor the two rows of doors open onto
         JPanel corridor = new JPanel();
         corridor.setOpaque(true);
         corridor.setBackground(BLOCK);
@@ -139,17 +125,12 @@ public class AvailabilityScreen extends Screen
         plan.add(bottom);
         plan.add(Box.createVerticalGlue());
 
-        // the plan keeps its own height instead of stretching down the screen
         JPanel wrapper = new JPanel(new BorderLayout());
         wrapper.setOpaque(false);
         wrapper.add(plan, BorderLayout.NORTH);
         return wrapper;
     }
 
-    /**
-     * One slot of the plan. Column 3 is the lift on the top row and the stairs
-     * on the bottom row; everything else is a room.
-     */
     private JComponent cell(int row, int col)
     {
         if (col == LIFT_COLUMN)
@@ -177,13 +158,12 @@ public class AvailabilityScreen extends Screen
         return button;
     }
 
-    /** Wireframe numbering: 1-6 left to right on top, 12-7 on the bottom. */
     private int roomNoAt(int row, int col)
     {
         int index = (col < LIFT_COLUMN) ? col : col - 1;
 
-        if (row == 0) return index;          // 0..5  -> rooms 1..6
-        return 11 - index;                   // 11..6 -> rooms 12..7
+        if (row == 0) return index;
+        return 11 - index;
     }
 
     private JPanel buildLegend()
@@ -224,8 +204,7 @@ public class AvailabilityScreen extends Screen
         return item;
     }
 
-    // ---------- actions ----------
-
+    // Actions
     private void pick(int roomNo)
     {
         Room room = hotel().findRoom(floor, roomNo);
@@ -239,14 +218,11 @@ public class AvailabilityScreen extends Screen
             return;
         }
 
-        // The registration form resolves the room itself; this only carries
-        // the type across so the guest does not have to pick it twice.
         app.openRegister(room.getType());
     }
 
-    // ---------- refresh ----------
-
     @Override
+    // Refresh
     public void onShow()
     {
         floorButtons[floor].setSelected(true);

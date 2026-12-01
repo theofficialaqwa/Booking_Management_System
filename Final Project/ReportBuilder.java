@@ -1,14 +1,3 @@
-/**
- * Builds the four reports the summary screen offers.
- *
- * Lifted out of the old SummaryPanel so the report maths lives in one place:
- * every figure here is read from Hotel, nothing is recomputed twice. Live
- * bookings and completed sales stay separate and are then added together, so a
- * guest who checks out does not erase their own sale from the report.
- *
- * @author Group CSC435
- * @version 2.0
- */
 public class ReportBuilder
 {
     public static final String OCCUPANCY = "Occupancy by room type";
@@ -16,7 +5,6 @@ public class ReportBuilder
     public static final String REVENUE = "Revenue and spenders";
     public static final String SALES = "Completed sales";
 
-    /** The order the report choice list shows them in. */
     public static final String[] CHOICES = { OCCUPANCY, IN_HOUSE, REVENUE, SALES };
 
     private static final String RULE =
@@ -24,7 +12,7 @@ public class ReportBuilder
 
     private ReportBuilder() { }
 
-    /** The text for one report choice. */
+    // Reports
     public static String build(Hotel hotel, String choice)
     {
         if (OCCUPANCY.equals(choice)) return occupancy(hotel);
@@ -40,7 +28,6 @@ public class ReportBuilder
         return "============== " + text + " ==============\n";
     }
 
-    /** Rooms, booked, free and occupancy rate per room type. */
     private static String occupancy(Hotel hotel)
     {
         String[] types = hotel.getRoomTypes();
@@ -75,7 +62,6 @@ public class ReportBuilder
         return text;
     }
 
-    /** Everyone still in the hotel, room by room. */
     private static String inHouse(Hotel hotel)
     {
         Customer[] customers = hotel.getCustomers();
@@ -116,7 +102,6 @@ public class ReportBuilder
                 "RM" + String.format("%.2f", total));
     }
 
-    /** Money: collected, still in house, and who spent the most. */
     private static String revenue(Hotel hotel)
     {
         int live = hotel.getCustomerCount();
@@ -189,7 +174,6 @@ public class ReportBuilder
                 grandTotal / allSales.length);
     }
 
-    /** Completed sales only, newest first. */
     private static String sales(Hotel hotel)
     {
         Sale[] sales = hotel.getSales();
@@ -212,7 +196,6 @@ public class ReportBuilder
                 "RM" + String.format("%.2f", hotel.salesTotal()));
     }
 
-    /** Keeps a wide name from pushing the columns out of line. */
     private static String cut(String text, int length)
     {
         if (text == null) return "";

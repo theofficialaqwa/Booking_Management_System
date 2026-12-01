@@ -2,19 +2,6 @@ import javax.swing.*;
 import javax.swing.border.*;
 import java.awt.*;
 
-/**
- * Screen 8 - Customer data (admin).
- *
- * Search a guest by identity card, see the stay on the right, and edit it on
- * the left. Only the four fields the wireframe draws are editable; the money
- * side is always recalculated by Customer.calcTotal(), never stored.
- *
- * Moving a guest to another room type frees the old room first, so the same
- * room can be picked again if the move is cancelled by the search.
- *
- * @author Group CSC435
- * @version 2.0
- */
 public class CustomerDataScreen extends Screen
 {
     private final JTextField searchField = new JTextField();
@@ -26,7 +13,6 @@ public class CustomerDataScreen extends Screen
     private final JLabel status = new JLabel(" ");
     private final JButton submit = new JButton("SUBMIT");
 
-    /** The guest currently loaded, or null when nothing has been searched. */
     private String loadedIc;
 
     public CustomerDataScreen(MainFrame app)
@@ -44,8 +30,7 @@ public class CustomerDataScreen extends Screen
         setEditable(false);
     }
 
-    // ---------- layout ----------
-
+    // Layout
     private JPanel buildBody()
     {
         JPanel body = new JPanel(new BorderLayout(0, 12));
@@ -149,8 +134,7 @@ public class CustomerDataScreen extends Screen
         submit.setEnabled(enabled);
     }
 
-    // ---------- actions ----------
-
+    // Actions
     private void search()
     {
         String ic = IdentityCard.clean(searchField.getText());
@@ -267,7 +251,6 @@ public class CustomerDataScreen extends Screen
 
         if (days <= 0) { warn("Number of days must be at least 1."); return; }
 
-        // Checkout finds guests by IC, so duplicates must not be created here.
         if (!newIc.equals(loadedIc))
         {
             Customer other = hotel().findCustomer(newIc);
@@ -318,9 +301,8 @@ public class CustomerDataScreen extends Screen
             + money(guest.calcTotal()) + ".");
     }
 
-    // ---------- refresh ----------
-
     @Override
+    // Refresh
     public void onShow()
     {
         if (!app.isAdminUnlocked())
@@ -329,7 +311,6 @@ public class CustomerDataScreen extends Screen
             return;
         }
 
-        // The loaded guest may have checked out on another screen.
         if (loadedIc != null)
         {
             Customer guest = hotel().findCustomer(loadedIc);

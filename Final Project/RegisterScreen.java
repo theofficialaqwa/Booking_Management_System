@@ -2,21 +2,6 @@ import javax.swing.*;
 import javax.swing.border.*;
 import java.awt.*;
 
-/**
- * Screen 3 - Registration (check-in).
- *
- * One screen, two states. Signed out, the guest types an identity card and a
- * name and is booked as a NonMember. Signed in, those two fields are filled
- * from the account and locked, and the stay is booked as a Member with the 10%
- * discount. The account is only ever the discount - everything else about a
- * booking is unchanged.
- *
- * A guest can hold one room at a time: check-out finds a stay by identity card
- * and can only ever find one, so a second booking on the same card is refused.
- *
- * @author Group CSC435
- * @version 2.0
- */
 public class RegisterScreen extends Screen
 {
     private final JTextField icField = new JTextField();
@@ -50,8 +35,7 @@ public class RegisterScreen extends Screen
         add(buildBody(), BorderLayout.CENTER);
     }
 
-    // ---------- layout ----------
-
+    // Layout
     private JPanel buildBody()
     {
         JPanel body = new JPanel(new BorderLayout(16, 0));
@@ -105,7 +89,6 @@ public class RegisterScreen extends Screen
         status.setAlignmentX(Component.LEFT_ALIGNMENT);
         form.add(status);
 
-        // leftover height collects at the bottom instead of splitting the form
         form.add(Box.createVerticalGlue());
         return form;
     }
@@ -129,17 +112,11 @@ public class RegisterScreen extends Screen
         return holder;
     }
 
-    // ---------- actions ----------
-
-    /** Called by the floor plan: carries the chosen room type into this form. */
+    // Actions
     public void prefill(String type)
     {
         if (type == null) return;
 
-        // onShow() fills the list, but a click on the floor plan can arrive
-        // before this screen has ever been shown - selecting in an empty
-        // combo silently does nothing, and the form would fall back to the
-        // first type in the list.
         if (typeBox.getItemCount() == 0) reloadTypes();
 
         typeBox.setSelectedItem(type);
@@ -173,8 +150,7 @@ public class RegisterScreen extends Screen
 
         if (member)
         {
-            // the account is the identity; the fields on screen are only a
-            // display of it and cannot be edited
+
             ic = account.getIc();
             name = account.getName();
         }
@@ -236,7 +212,6 @@ public class RegisterScreen extends Screen
         showReceipt(name, receipt);
     }
 
-    /** The slip a guest is handed at the desk. */
     private void showReceipt(String name, String receipt)
     {
         JTextArea area = new JTextArea(receipt);
@@ -251,9 +226,8 @@ public class RegisterScreen extends Screen
             JOptionPane.INFORMATION_MESSAGE);
     }
 
-    // ---------- refresh ----------
-
     @Override
+    // Refresh
     public void onShow()
     {
         reloadTypes();
@@ -261,7 +235,6 @@ public class RegisterScreen extends Screen
         updatePreview();
     }
 
-    /** Locks the identity fields to the account, or opens them for a visitor. */
     private void showIdentity()
     {
         Account account = app.currentAccount();
@@ -280,7 +253,6 @@ public class RegisterScreen extends Screen
         }
     }
 
-    /** Re-reads the types, so a price edited in Room Data shows up here. */
     private void reloadTypes()
     {
         String keep = (String) typeBox.getSelectedItem();
@@ -329,10 +301,6 @@ public class RegisterScreen extends Screen
         description.setCaretPosition(0);
     }
 
-    /**
-     * Price for the days typed so far. Uses Hotel.estimateTotal so the preview
-     * and the real booking run through the same calcTotal().
-     */
     private double estimate(String type)
     {
         int days;

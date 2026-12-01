@@ -12,41 +12,19 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 
-/**
- * Reads and writes the hotel data as plain text files (port of the old
- * console SaveData() / LoadData()).
- *
- * Three files, because three different things have to survive a restart:
- *   hotel_database.csv - guests who are staying now
- *   sales_history.csv  - guests who have already checked out (Sale records)
- *   hotel_prices.csv   - the room rates the Admin tab may have changed
- *
- * The booking file keeps the EXACT header and column order of the C++
- * version, so an old hotel_database.csv still loads.
- *
- * Load order matters: prices, then bookings, then sales. Customer.calcTotal()
- * is price * nights, so the rate has to be back before the booking is.
- *
- * @author Group CSC435
- * @version 1.0
- */
 public class DataManager
 {
     public static final String BOOKING_FILE = "hotel_database.csv";
     public static final String SALES_FILE   = "sales_history.csv";
     public static final String PRICE_FILE   = "hotel_prices.csv";
 
-    // the customer-type column is APPENDED, so the old C++ file still loads:
-    // a row with no ninth column is read as a Non-member
     private static final String BOOKING_HEADER =
         "floor,room,No.ic,Name,Duration,total price,package,feedback validation,customer type";
     private static final String SALES_HEADER =
         "No.ic,Name,package,Duration,total price,payment method,customer type";
     private static final String PRICE_HEADER = "package,price";
 
-    // ---------- whole-hotel save / load ----------
-
-    /** Writes all three files. Returns false if any of them could not be written. */
+    // Save
     public boolean save(Hotel hotel)
     {
         boolean bookings = saveBookings(hotel);
@@ -55,11 +33,7 @@ public class DataManager
         return bookings && sales && prices;
     }
 
-    /**
-     * Reads whatever files are present and returns a one-line summary for the
-     * user. A missing file is not an error - it just means "nothing saved yet",
-     * which is exactly what the C++ LoadData() did.
-     */
+    // Load
     public String load(Hotel hotel)
     {
         if (hotel == null) return "No hotel to load into.";
@@ -77,8 +51,6 @@ public class DataManager
              + prices + " room rate(s).";
     }
 
-    // ---------- bookings: guests who are still in house ----------
-
     private boolean saveBookings(Hotel hotel)
     {
         ArrayList<String> rows = new ArrayList<String>();
@@ -90,7 +62,6 @@ public class DataManager
             Customer c = customers[i];
             Room room = c.getRoom();
 
-            // floor and room are written 1-based, like the C++ version
             rows.add((room.getFloor() + 1) + ","
                    + (room.getRoomNo() + 1) + ","
                    + quote(c.getNoIc()) + ","
@@ -103,20 +74,19 @@ public class DataManager
         return writeAtomically(BOOKING_FILE, rows.toArray(new String[rows.size()]));
     }
 
-    /** Returns how many bookings were restored (rows that failed are skipped). */
     private int loadBookings(Hotel hotel)
     {
         int loaded = 0;
 
         try (BufferedReader in = new BufferedReader(new FileReader(BOOKING_FILE)))
         {
-            String line = in.readLine();          // header
+            String line = in.readLine();
             if (line == null) return 0;
 
             while ((line = in.readLine()) != null)
             {
                 String[] f = splitLine(line);
-                if (f.length < 7) continue;       // blank or broken row
+                if (f.length < 7) continue;
 
                 int floor = toInt(f[0], 0) - 1;
                 int room  = toInt(f[1], 0) - 1;
@@ -133,12 +103,10 @@ public class DataManager
         }
         catch (IOException ex)
         {
-            return loaded;                        // no file yet: nothing to load
+            return loaded;
         }
         return loaded;
     }
-
-    // ---------- sales: guests who already checked out ----------
 
     private boolean saveSales(Hotel hotel)
     {
@@ -166,7 +134,7 @@ public class DataManager
 
         try (BufferedReader in = new BufferedReader(new FileReader(SALES_FILE)))
         {
-            String line = in.readLine();          // header
+            String line = in.readLine();
             if (line == null) return 0;
 
             while ((line = in.readLine()) != null)
@@ -192,8 +160,6 @@ public class DataManager
         return loaded;
     }
 
-    // ---------- prices: whatever the Admin tab last set ----------
-
     private boolean savePrices(Hotel hotel)
     {
         ArrayList<String> rows = new ArrayList<String>();
@@ -213,7 +179,7 @@ public class DataManager
 
         try (BufferedReader in = new BufferedReader(new FileReader(PRICE_FILE)))
         {
-            String line = in.readLine();          // header
+            String line = in.readLine();
             if (line == null) return 0;
 
             while ((line = in.readLine()) != null)
@@ -224,8 +190,6 @@ public class DataManager
                 double price = toDouble(f[1]);
                 if (price <= 0) continue;
 
-                // updatePrice returns how many rooms of that type it changed,
-                // so an unknown type changes nothing and is simply ignored
                 if (hotel.updatePrice(f[0].trim(), price) > 0) loaded++;
             }
         }
@@ -236,16 +200,6 @@ public class DataManager
         return loaded;
     }
 
-    // ---------- writing safely ----------
-
-    /**
-     * Writes the whole file to a temporary file first, then swaps it in.
-     *
-     * FileWriter on its own TRUNCATES the real file as soon as it opens it, so a
-     * crash or a full disk in the middle of a save leaves a half-written file and
-     * the old data is already gone. Writing to .tmp and renaming means a file is
-     * either the old one or the new one, never half of each.
-     */
     static boolean writeAtomically(String fileName, String[] lines)
     {
         Path target = Paths.get(fileName);
@@ -260,7 +214,7 @@ public class DataManager
                 out.newLine();
             }
             out.flush();
-            file.getChannel().force(true);       // make sure it is really on disk
+            file.getChannel().force(true);
         }
         catch (IOException ex)
         {
@@ -286,11 +240,6 @@ public class DataManager
         }
     }
 
-    /**
-     * CSV has no way to protect a comma inside a value, so a name like
-     * "Aqwa, Jr." would shift every column after it. Quote such values and
-     * unquote them on the way back in.
-     */
     static String quote(String value)
     {
         if (value == null) return "";
@@ -302,7 +251,6 @@ public class DataManager
         return "\"" + value.replace("\"", "\"\"") + "\"";
     }
 
-    /** Splits one CSV line, honouring quoted values that contain commas. */
     static String[] splitLine(String line)
     {
         ArrayList<String> parts = new ArrayList<String>();
@@ -318,7 +266,7 @@ public class DataManager
                 if (c == '"' && i + 1 < line.length() && line.charAt(i + 1) == '"')
                 {
                     field.append('"');
-                    i++;                       // escaped quote
+                    i++;
                 }
                 else if (c == '"')
                 {
@@ -345,11 +293,8 @@ public class DataManager
         }
         parts.add(field.toString());
 
-        // a trailing comma means one empty last field, and the loop already kept it
         return parts.toArray(new String[parts.size()]);
     }
-
-    // ---------- small helpers ----------
 
     private int toInt(String text, int fallback)
     {

@@ -1,18 +1,9 @@
-
-/**
- * Write a description of class Hotel here.
- *
- * @author (your name)
- * @version (a version number or a date)
- */
 public class Hotel
 {
     private Room[] rooms = new Room[36];
     private Customer[] customers = new Customer[100];
     private int customerCount = 0;
 
-    // Completed bookings. Checkout frees the room but must NOT lose the sale,
-    // otherwise the sales report forgets every guest who has already left.
     private Sale[] sales = new Sale[200];
     private int salesCount = 0;
 
@@ -21,6 +12,7 @@ public class Hotel
         setupRooms();
     }
 
+    // Setup
     private void setupRooms()
     {
         for(int f = 0; f < 3; f++)
@@ -67,7 +59,7 @@ public class Hotel
     {
         if (r == 2 || r == 3 || r == 8 || r == 9) return 250.00;
         if (r == 1 || r == 4 || r == 7 || r == 10) return 280.00;
-        return 320.00; 
+        return 320.00;
     }
 
     public int countAvailable(String type)
@@ -88,19 +80,18 @@ public class Hotel
         }
         return null;
     }
-    
+
     public Room findRoom(int floor,int roomNo)
     {
         return rooms[floor * 12 + roomNo];
     }
 
-    // Checkin - a walk-in, no membership discount.
+    // Checkin
     public boolean checkIn(String noIc, String name, int dayIn, String type)
     {
         return checkIn(noIc, name, dayIn, type, false);
     }
 
-    // Checkin - member decides which Customer subclass is created.
     public boolean checkIn(String noIc, String name, int dayIn, String type, boolean member)
     {
         if (customerCount >= customers.length) return false;
@@ -114,23 +105,19 @@ public class Hotel
         return true;
     }
 
-    // THE polymorphism: one line, two possible classes. Hotel stores Customer,
-    // so every later calcTotal() resolves to Member or NonMember at runtime.
     private Customer createCustomer(String noIc, String name, Room room, int dayIn, boolean member)
     {
         if (member) return new Member(noIc, name, room, dayIn);
         return new NonMember(noIc, name, room, dayIn);
     }
 
-    // What the guest would pay - used by the check-in form's price estimate, so
-    // the estimate and the real booking go through the same calcTotal().
     public double estimateTotal(String type, int dayIn, boolean member)
     {
         Room room = findAvailableRoom(type);
 
         if (room == null)
         {
-            // no room of that type is free: use a stand-in at the same rate
+
             room = new Room(0, 0, type, priceOf(type));
         }
         Customer preview = createCustomer("", "", room, dayIn, member);
@@ -163,8 +150,7 @@ public class Hotel
         return -1;
     }
 
-    // Used by DataManager when a saved file is loaded: the room is already
-    // known from the file, so we do not search for the first free one.
+    // Load
     public boolean restoreBooking(String noIc, String name, int dayIn, int floor, int roomNo, boolean member)
     {
         if (customerCount >= customers.length) return false;
@@ -179,13 +165,11 @@ public class Hotel
         return true;
     }
 
-    // Older files have no customer-type column: a guest is then a Non-member.
     public boolean restoreBooking(String noIc, String name, int dayIn, int floor, int roomNo)
     {
         return restoreBooking(noIc, name, dayIn, floor, roomNo, false);
     }
 
-    // Used by DataManager: a completed sale read back from the file.
     public boolean restoreSale(String noIc, String name, String roomType, int dayIn,
                                double total, String paymentMethod, String customerType)
     {
@@ -196,10 +180,6 @@ public class Hotel
         return true;
     }
 
-    /**
-     * A full array must not throw a sale away: that would lose money from the
-     * report without telling anyone. Double the array instead.
-     */
     private void makeRoomForOneMoreSale()
     {
         if (salesCount < sales.length) return;
@@ -212,7 +192,6 @@ public class Hotel
         sales = bigger;
     }
 
-    // Keep the money side of the booking before the customer object is dropped.
     private void recordSale(Customer customer, double total, String paymentMethod)
     {
         makeRoomForOneMoreSale();
@@ -223,7 +202,6 @@ public class Hotel
         salesCount++;
     }
 
-    // Completed sales only (guests who have already checked out).
     public Sale[] getSales()
     {
         return sales;
@@ -244,8 +222,6 @@ public class Hotel
         return total;
     }
 
-    // Every sale of the day: completed ones plus the guests still in house,
-    // so the report is a single list the summary can sort and average.
     public Sale[] getAllSales()
     {
         Sale[] all = new Sale[salesCount + customerCount];
@@ -264,8 +240,6 @@ public class Hotel
         return all;
     }
 
-    // Used by DataManager: start again from an empty hotel before loading a file,
-    // and put the default rates back (the file may then overwrite them).
     public void reset()
     {
         customers = new Customer[100];
@@ -290,7 +264,6 @@ public class Hotel
         return customerCount;
     }
 
-    // Find a checked-in customer by IC number (checkout + receipt need this).
     public Customer findCustomer(String noIc)
     {
         for (int i = 0; i < customerCount; i++)
@@ -303,7 +276,7 @@ public class Hotel
         return null;
     }
 
-    // Price of one room type (0 if the type does not exist).
+    // Prices
     public double priceOf(String type)
     {
         for (int i = 0; i < rooms.length; i++)
@@ -316,7 +289,6 @@ public class Hotel
         return 0.0;
     }
 
-    // Distinct room types, cheapest first - feeds the radio buttons.
     public String[] getRoomTypes()
     {
         String[] found = new String[rooms.length];
@@ -345,7 +317,6 @@ public class Hotel
             types[i] = found[i];
         }
 
-        // bubble sort by price, cheapest first
         for (int i = 0; i < types.length - 1; i++)
         {
             for (int j = 0; j < types.length - 1 - i; j++)
@@ -361,7 +332,7 @@ public class Hotel
         return types;
     }
 
-    // Admin: change the price of every room of one type (port of Room_Price_Edit).
+    // Prices
     public int updatePrice(String type, double newPrice)
     {
         int changed = 0;
@@ -376,7 +347,6 @@ public class Hotel
         return changed;
     }
 
-    // Number of rooms of one type that are already booked.
     public int countBooked(String type)
     {
         int count = 0;
@@ -390,18 +360,4 @@ public class Hotel
         return count;
     }
 
-    // Money that is currently booked in the hotel.
-    public double totalRevenue()
-    {
-        double total = 0;
-        for (int i = 0; i < customerCount; i++)
-        {
-            total = total + customers[i].calcTotal();
-        }
-        return total;
-    }
-
-    // CRUD (Admin)
-    
-    // Summary (Admin)
 }

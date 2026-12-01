@@ -2,18 +2,6 @@ import javax.swing.*;
 import javax.swing.border.*;
 import java.awt.*;
 
-/**
- * Screen 7 - My stay.
- *
- * What a signed-in guest gets for creating an account: their own booking, the
- * slip for it, and the ability to settle it without queueing at the desk.
- *
- * The stay is found by identity card, which is how check-out already works, so
- * this screen cannot disagree with the desk about who holds which room.
- *
- * @author Group CSC435
- * @version 2.0
- */
 public class MyStayScreen extends Screen
 {
     private final JLabel heading = new JLabel(" ");
@@ -40,8 +28,7 @@ public class MyStayScreen extends Screen
         add(buildBody(), BorderLayout.CENTER);
     }
 
-    // ---------- layout ----------
-
+    // Layout
     private JPanel buildBody()
     {
         JPanel body = new JPanel(new BorderLayout(16, 0));
@@ -140,14 +127,11 @@ public class MyStayScreen extends Screen
         return holder;
     }
 
-    // ---------- actions ----------
-
     private String payment()
     {
         return cardButton.isSelected() ? "Card" : "Cash";
     }
 
-    /** The stay the signed-in guest holds, or null. */
     private Customer guest()
     {
         Account account = app.currentAccount();
@@ -163,6 +147,7 @@ public class MyStayScreen extends Screen
         stayArea.setCaretPosition(0);
     }
 
+    // Actions
     private void settle()
     {
         Customer guest = guest();
@@ -173,7 +158,6 @@ public class MyStayScreen extends Screen
             return;
         }
 
-        // Read once: the radios are reset by the refresh below.
         String method = payment();
         String slip = Receipts.build(guest, method, "Checked out - settled");
 
@@ -199,16 +183,15 @@ public class MyStayScreen extends Screen
             + " recorded as " + method + ".</html>");
     }
 
-    // ---------- refresh ----------
-
     @Override
+    // Refresh
     public void onShow()
     {
         Account account = app.currentAccount();
 
         if (account == null)
         {
-            // this screen belongs to a session; without one it is not a page
+
             app.go(MainFrame.SIGN_IN);
             return;
         }

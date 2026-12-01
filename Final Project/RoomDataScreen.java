@@ -2,16 +2,6 @@ import javax.swing.*;
 import javax.swing.border.*;
 import java.awt.*;
 
-/**
- * Screen 7 - Room data (admin).
- *
- * Pick a room type on the left, see its picture and description, and set the
- * rate on the right. Changing a rate changes every room of that type, which is
- * why the description spells the room count out before the admin submits.
- *
- * @author Group CSC435
- * @version 2.0
- */
 public class RoomDataScreen extends Screen
 {
     private final ButtonGroup group = new ButtonGroup();
@@ -44,8 +34,7 @@ public class RoomDataScreen extends Screen
         add(buildBody(), BorderLayout.CENTER);
     }
 
-    // ---------- layout ----------
-
+    // Layout
     private JPanel buildBody()
     {
         JPanel body = new JPanel(new BorderLayout(16, 0));
@@ -132,8 +121,7 @@ public class RoomDataScreen extends Screen
         return holder;
     }
 
-    // ---------- actions ----------
-
+    // Actions
     private void submitPrice()
     {
         if (selectedType == null) { warn("Please choose a room type first."); return; }
@@ -157,8 +145,6 @@ public class RoomDataScreen extends Screen
 
         app.save();
 
-        // Rebuild the list first (it prints the rate), then report: reloadTypes()
-        // ends by clearing the status line, so the message has to come last.
         String report = selectedType + ": " + money(before) + " -> " + money(price)
             + " on " + changed + " room(s).";
 
@@ -169,9 +155,8 @@ public class RoomDataScreen extends Screen
             + " -> " + money(price) + "\n" + changed + " room(s) affected.");
     }
 
-    // ---------- refresh ----------
-
     @Override
+    // Refresh
     public void onShow()
     {
         if (!app.isAdminUnlocked())
@@ -183,7 +168,6 @@ public class RoomDataScreen extends Screen
         reloadTypes();
     }
 
-    /** The radio list is rebuilt each time, so edited prices stay in step. */
     private void reloadTypes()
     {
         typeList.removeAll();
@@ -222,7 +206,6 @@ public class RoomDataScreen extends Screen
         if (selectedType != null) display(selectedType);
     }
 
-    /** Fills the picture, the description and the price box for one type. */
     private void display(String type)
     {
         selectedType = type;

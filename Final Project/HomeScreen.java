@@ -1,19 +1,6 @@
 import javax.swing.*;
 import java.awt.*;
 
-/**
- * Screen 1 - Home.
- *
- * The landing page: the hotel banner, a one-line description, and the ways into
- * the rest of the app. Those change with who is signed in - a visitor gets sign
- * in / sign up, a guest gets their name and a way out.
- *
- * The room spotlight waits for the photos (images/README.md says how to name
- * them); the room counts live on the availability screen, not here.
- *
- * @author Group CSC435
- * @version 2.0
- */
 public class HomeScreen extends Screen
 {
     private final CardLayout actions = new CardLayout();
@@ -32,8 +19,7 @@ public class HomeScreen extends Screen
         add(buildBody(), BorderLayout.CENTER);
     }
 
-    // ---------- layout ----------
-
+    // Layout
     private JPanel buildTop()
     {
         JPanel top = new JPanel(new BorderLayout(0, 8));
@@ -101,7 +87,7 @@ public class HomeScreen extends Screen
         return body;
     }
 
-    /** What a visitor sees: get in, or look around. */
+    // Buttons
     private JPanel buildGuest()
     {
         JPanel panel = buttons();
@@ -115,7 +101,6 @@ public class HomeScreen extends Screen
         return panel;
     }
 
-    /** What a signed-in guest sees: the same desk, plus a way out. */
     private JPanel buildSignedIn()
     {
         JPanel panel = buttons();
@@ -137,7 +122,6 @@ public class HomeScreen extends Screen
         return panel;
     }
 
-    /** One grey button, "sign out" being the only one with no destination. */
     private void addButton(JPanel panel, String text, final String target)
     {
         JButton button = new JButton(text);
@@ -164,9 +148,8 @@ public class HomeScreen extends Screen
         panel.add(Box.createVerticalStrut(10));
     }
 
-    // ---------- refresh ----------
-
     @Override
+    // Refresh
     public void onShow()
     {
         Account account = app.currentAccount();

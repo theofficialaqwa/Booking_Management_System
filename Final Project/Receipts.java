@@ -1,21 +1,11 @@
 import java.text.SimpleDateFormat;
 import java.util.Date;
 
-/**
- * The hotel receipt, used by both registration and check-out.
- *
- * Kept in one place so the slip a guest sees at the desk and the PDF file are
- * the same text, built from the same model numbers (subtotal, discount,
- * calcTotal) that the rest of the program uses.
- *
- * @author Group CSC435
- * @version 2.0
- */
 public class Receipts
 {
     private Receipts() { }
 
-    /** Shown at the desk and saved as a PDF by PdfWriter. */
+    // Receipt
     public static String build(Customer customer, String payment, String status)
     {
         if (customer == null) return "";

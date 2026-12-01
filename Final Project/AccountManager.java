@@ -3,21 +3,6 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.util.ArrayList;
 
-/**
- * The guest logins, kept in accounts.csv.
- *
- * Separate from the booking file on purpose: an account exists before anyone
- * books, and it survives after the guest checks out. The file is
- *   ic,name,salt,hash
- * and nothing else - no password, no role (the admin is hardcoded, not an
- * account), and no booking state.
- *
- * Books and accounts are joined only by the identity card, exactly as the
- * check-out screen already does.
- *
- * @author Group CSC435
- * @version 1.0
- */
 public class AccountManager
 {
     public static final String FILE = "accounts.csv";
@@ -28,12 +13,7 @@ public class AccountManager
     private Account[] accounts = new Account[MAX];
     private int count = 0;
 
-    // ---------- file ----------
-
-    /**
-     * Reads whatever is on disk. A missing file is not an error - it simply
-     * means nobody has signed up yet, and the file appears on the first save.
-     */
+    // Load
     public String load()
     {
         accounts = new Account[MAX];
@@ -51,11 +31,11 @@ public class AccountManager
             String line = lines.get(i).trim();
 
             if (line.length() == 0) continue;
-            if (line.toLowerCase().startsWith("ic,")) continue;   // header
+            if (line.toLowerCase().startsWith("ic,")) continue;
 
             String[] f = DataManager.splitLine(line);
 
-            if (f.length < 4) continue;            // broken row
+            if (f.length < 4) continue;
 
             String ic = f[0].trim();
             String name = f[1].trim();
@@ -72,6 +52,7 @@ public class AccountManager
         return "Loaded " + count + " account(s).";
     }
 
+    // Save
     public boolean save()
     {
         String[] lines = new String[count + 1];
@@ -85,17 +66,10 @@ public class AccountManager
                 + accounts[i].getHash();
         }
 
-        // the same atomic write the booking file uses
         return DataManager.writeAtomically(FILE, lines);
     }
 
-    // ---------- accounts ----------
-
-    public int count()
-    {
-        return count;
-    }
-
+    // Accounts
     public Account find(String ic)
     {
         if (ic == null) return null;
@@ -112,11 +86,6 @@ public class AccountManager
         return find(ic) != null;
     }
 
-    /**
-     * Adds an account. Returns false when that identity card already has one -
-     * the caller decides how to say so. One card, one account: otherwise two
-     * accounts would describe the same guest.
-     */
     public boolean register(String ic, String name, String password)
     {
         if (ic == null || ic.length() == 0) return false;
@@ -129,7 +98,6 @@ public class AccountManager
         return true;
     }
 
-    /** The account whose card and password both match, or null. */
     public Account authenticate(String ic, String password)
     {
         Account account = find(ic);
@@ -139,9 +107,6 @@ public class AccountManager
         return account;
     }
 
-    // ---------- reading ----------
-
-    /** Null when the file is not there; an empty list when it is empty. */
     private ArrayList<String> readLines()
     {
         java.io.File file = new java.io.File(FILE);

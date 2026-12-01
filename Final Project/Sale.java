@@ -1,13 +1,3 @@
-/**
- * One completed booking, kept as a sales record after the guest checks out.
- *
- * The amount is COPIED when the sale is recorded, not recalculated later:
- * Customer.calcTotal() reads Room.getPrice(), and the Admin tab can change
- * that price. A sales record must not move when a rate is edited.
- *
- * @author Group CSC435
- * @version 1.0
- */
 public class Sale
 {
     private String noIc;

@@ -1,20 +1,6 @@
 import javax.swing.*;
 import java.awt.*;
 
-/**
- * Screen 5 - Sign in.
- *
- * One door for two kinds of user. The identifier decides which: "admin" is the
- * hardcoded staff login, anything else is read as an identity card and looked
- * up in accounts.csv. Guests only ever have twelve digits, so the two can never
- * be mistaken for each other.
- *
- * A wrong password does not say which half was wrong - it would tell anyone
- * that a card is registered.
- *
- * @author Group CSC435
- * @version 2.0
- */
 public class SignInScreen extends Screen
 {
     private final JTextField idField = new JTextField();
@@ -29,6 +15,7 @@ public class SignInScreen extends Screen
         add(buildBody(), BorderLayout.CENTER);
     }
 
+    // Layout
     private JPanel buildBody()
     {
         JPanel centre = new JPanel(new GridBagLayout());
@@ -103,8 +90,7 @@ public class SignInScreen extends Screen
         return centre;
     }
 
-    // ---------- actions ----------
-
+    // Actions
     private void attempt()
     {
         String identifier = idField.getText().trim();
@@ -144,8 +130,7 @@ public class SignInScreen extends Screen
 
         if (account == null)
         {
-            // the same sentence for "no such card" and "wrong password": saying
-            // which would tell a stranger that a card is registered
+
             status.setText("Wrong identity card or password.");
             passField.setText("");
             return;

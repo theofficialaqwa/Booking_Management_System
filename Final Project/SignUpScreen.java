@@ -1,22 +1,9 @@
 import javax.swing.*;
 import java.awt.*;
 
-/**
- * Screen 6 - Sign up.
- *
- * Creates a guest account: identity card, name, password twice. The confirm
- * field is not decoration - there is no password reset in this build, so a
- * typo here would lock that guest out of their own account for good.
- *
- * Signing up also signs the guest in: making them type it all again would
- * only invite a second mistake.
- *
- * @author Group CSC435
- * @version 2.0
- */
 public class SignUpScreen extends Screen
 {
-    /** Shortest password accepted. */
+
     private static final int MIN_PASSWORD = 8;
 
     private final JTextField icField = new JTextField();
@@ -33,6 +20,7 @@ public class SignUpScreen extends Screen
         add(buildBody(), BorderLayout.CENTER);
     }
 
+    // Layout
     private JPanel buildBody()
     {
         JPanel centre = new JPanel(new GridBagLayout());
@@ -112,8 +100,7 @@ public class SignUpScreen extends Screen
         return centre;
     }
 
-    // ---------- actions ----------
-
+    // Actions
     private void register()
     {
         String ic = icField.getText().trim();
@@ -152,7 +139,7 @@ public class SignUpScreen extends Screen
             return;
         }
 
-        app.save();       // the accounts file is written with the booking file
+        app.save();
 
         Account account = app.accounts().find(ic);
 

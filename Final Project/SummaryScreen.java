@@ -3,16 +3,6 @@ import javax.swing.border.*;
 import java.awt.*;
 import java.io.File;
 
-/**
- * Screen 9 - Summary report (admin).
- *
- * The report choice list on the left decides what the panel on the right shows.
- * The PDF button saves exactly what is on screen, so the file and the demo can
- * never disagree.
- *
- * @author Group CSC435
- * @version 2.0
- */
 public class SummaryScreen extends Screen
 {
     private final JList<String> choices = new JList<String>(ReportBuilder.CHOICES);
@@ -31,6 +21,7 @@ public class SummaryScreen extends Screen
         add(buildBody(), BorderLayout.CENTER);
     }
 
+    // Layout
     private JPanel buildBody()
     {
         JPanel body = new JPanel(new BorderLayout(16, 0));
@@ -106,14 +97,13 @@ public class SummaryScreen extends Screen
         return footer;
     }
 
-    // ---------- actions ----------
-
     private String chosenReport()
     {
         String choice = choices.getSelectedValue();
         return (choice == null) ? ReportBuilder.CHOICES[0] : choice;
     }
 
+    // Actions
     private void savePdf()
     {
         String choice = chosenReport();
@@ -137,9 +127,8 @@ public class SummaryScreen extends Screen
         }
     }
 
-    // ---------- refresh ----------
-
     @Override
+    // Refresh
     public void onShow()
     {
         if (!app.isAdminUnlocked())
