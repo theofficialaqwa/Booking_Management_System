@@ -229,7 +229,7 @@ public class CheckOutPanel extends JPanel
         }
 
         String receipt = buildReceipt(customer, paymentMethod());
-        double total = hotel.checkOut(customer.getNoIc());
+        double total = hotel.checkOut(customer.getNoIc(), paymentMethod());
 
         if (total < 0)
         {

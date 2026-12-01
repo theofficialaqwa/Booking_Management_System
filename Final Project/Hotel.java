@@ -11,6 +11,11 @@ public class Hotel
     private Customer[] customers = new Customer[100];
     private int customerCount = 0;
 
+    // Completed bookings. Checkout frees the room but must NOT lose the sale,
+    // otherwise the sales report forgets every guest who has already left.
+    private Sale[] sales = new Sale[200];
+    private int salesCount = 0;
+
     public Hotel()
     {
         setupRooms();
@@ -104,14 +109,17 @@ public class Hotel
     }
 
     // Checkout
-    public double checkOut(String noIc)
+    public double checkOut(String noIc, String paymentMethod)
     {
         for (int i=0; i < customerCount; i++)
         {
             if (customers[i].getNoIc().equals(noIc))
             {
-                double total = customers[i].calcTotal();
-                customers[i].getRoom().free();
+                Customer leaving = customers[i];
+                double total = leaving.calcTotal();
+
+                recordSale(leaving, total, paymentMethod);
+                leaving.getRoom().free();
 
                 for (int j = i; j < customerCount -  1; j++)
                 {
@@ -124,6 +132,56 @@ public class Hotel
             }
         }
         return -1;
+    }
+
+    // Keep the money side of the booking before the customer object is dropped.
+    private void recordSale(Customer customer, double total, String paymentMethod)
+    {
+        if (salesCount >= sales.length) return;
+
+        sales[salesCount] = new Sale(customer.getNoIc(), customer.getName(),
+            customer.getRoom().getType(), customer.getDayIn(), total, paymentMethod);
+        salesCount++;
+    }
+
+    // Completed sales only (guests who have already checked out).
+    public Sale[] getSales()
+    {
+        return sales;
+    }
+
+    public int getSalesCount()
+    {
+        return salesCount;
+    }
+
+    public double salesTotal()
+    {
+        double total = 0;
+        for (int i = 0; i < salesCount; i++)
+        {
+            total = total + sales[i].getTotal();
+        }
+        return total;
+    }
+
+    // Every sale of the day: completed ones plus the guests still in house,
+    // so the report is a single list the summary can sort and average.
+    public Sale[] getAllSales()
+    {
+        Sale[] all = new Sale[salesCount + customerCount];
+
+        for (int i = 0; i < salesCount; i++)
+        {
+            all[i] = sales[i];
+        }
+        for (int i = 0; i < customerCount; i++)
+        {
+            Customer c = customers[i];
+            all[salesCount + i] = new Sale(c.getNoIc(), c.getName(),
+                c.getRoom().getType(), c.getDayIn(), c.calcTotal(), "in house");
+        }
+        return all;
     }
 
     public Room[] getRooms()

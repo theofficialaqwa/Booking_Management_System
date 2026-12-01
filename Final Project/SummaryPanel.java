@@ -74,37 +74,65 @@ public class SummaryPanel extends JPanel
 
         text = text + "\n=============== SALES SUMMARY ===============\n";
 
-        Customer[] customers = hotel.getCustomers();
-        int count = hotel.getCustomerCount();
-        Customer highest = null;
-        Customer lowest = null;
+        // Live bookings and completed sales are counted separately, then
+        // combined: a guest who checks out must not erase their own sale
+        // from the report. getAllSales() gives one list of both.
+        int live = hotel.getCustomerCount();
+        int completed = hotel.getSalesCount();
+        double liveTotal = hotel.totalRevenue();
+        double collected = hotel.salesTotal();
 
-        for (int i = 0; i < count; i++)
+        text = text + String.format("%-22s %d\n", "Customers checked in", live);
+        text = text + String.format("%-22s RM%.2f\n", "Current bookings", liveTotal);
+        text = text + String.format("%-22s %d\n", "Completed bookings", completed);
+        text = text + String.format("%-22s RM%.2f\n", "Collected", collected);
+        text = text + String.format("%-22s RM%.2f\n", "Total sales", liveTotal + collected);
+
+        Sale[] allSales = hotel.getAllSales();
+        Sale highest = null;
+        Sale lowest = null;
+        double grandTotal = 0;
+
+        for (int i = 0; i < allSales.length; i++)
         {
-            if (highest == null || customers[i].calcTotal() > highest.calcTotal())
+            grandTotal = grandTotal + allSales[i].getTotal();
+
+            if (highest == null || allSales[i].getTotal() > highest.getTotal())
             {
-                highest = customers[i];
+                highest = allSales[i];
             }
-            if (lowest == null || customers[i].calcTotal() < lowest.calcTotal())
+            if (lowest == null || allSales[i].getTotal() < lowest.getTotal())
             {
-                lowest = customers[i];
+                lowest = allSales[i];
             }
         }
 
-        text = text + "Customers checked in : " + count + "\n";
-        text = text + "Total revenue        : RM" + String.format("%.2f", hotel.totalRevenue()) + "\n";
-
-        if (highest != null)
+        if (allSales.length > 0)
         {
-            text = text + "Highest spender      : " + highest.getName()
-                + " (RM" + String.format("%.2f", highest.calcTotal()) + ")\n";
-            text = text + "Lowest spender       : " + lowest.getName()
-                + " (RM" + String.format("%.2f", lowest.calcTotal()) + ")\n";
-            text = text + "Average per customer : RM" + String.format("%.2f", hotel.totalRevenue() / count) + "\n";
+            text = text + String.format("%-22s %s (RM%.2f)\n", "Highest spender", highest.getName(), highest.getTotal());
+            text = text + String.format("%-22s %s (RM%.2f)\n", "Lowest spender", lowest.getName(), lowest.getTotal());
+            text = text + String.format("%-22s RM%.2f\n", "Average per sale", grandTotal / allSales.length);
         }
         else
         {
             text = text + "\nNo customer has checked in yet. No sales to report.\n";
+        }
+
+        text = text + "\n--------------- COMPLETED SALES ---------------\n";
+
+        if (completed == 0)
+        {
+            text = text + "No guest has checked out yet.\n";
+        }
+        else
+        {
+            Sale[] sales = hotel.getSales();
+            // newest first, last 10 only - a long list would scroll away
+            int first = completed > 10 ? completed - 10 : 0;
+            for (int i = completed - 1; i >= first; i--)
+            {
+                text = text + sales[i] + "\n";
+            }
         }
 
         reportArea.setText(text);
