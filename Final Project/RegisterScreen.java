@@ -5,13 +5,14 @@ import java.awt.*;
 /**
  * Screen 3 - Registration (check-in).
  *
- * The guest form: identity card, name, number of days and room type, with the
- * chosen type's picture and description beside it. A member tick box decides
- * which Customer subclass Hotel creates, so the 10% discount stays reachable.
+ * One screen, two states. Signed out, the guest types an identity card and a
+ * name and is booked as a NonMember. Signed in, those two fields are filled
+ * from the account and locked, and the stay is booked as a Member with the 10%
+ * discount. The account is only ever the discount - everything else about a
+ * booking is unchanged.
  *
- * The room itself is resolved by Hotel.findAvailableRoom - the floor plan only
- * carries the room *type* across, so the room a guest gets is always the first
- * free one of that type at the moment Register is pressed.
+ * A guest can hold one room at a time: check-out finds a stay by identity card
+ * and can only ever find one, so a second booking on the same card is refused.
  *
  * @author Group CSC435
  * @version 2.0
@@ -22,7 +23,6 @@ public class RegisterScreen extends Screen
     private final JTextField nameField = new JTextField();
     private final JTextField daysField = new JTextField();
     private final JComboBox<String> typeBox = new JComboBox<String>();
-    private final JCheckBox memberBox = new JCheckBox("Member (10% discount)");
 
     private final JPanel pictureHolder = new JPanel(new BorderLayout());
     private final JTextArea description = new JTextArea();
@@ -75,11 +75,6 @@ public class RegisterScreen extends Screen
         typeBox.setFont(BODY);
         typeBox.addActionListener(e -> updatePreview());
 
-        memberBox.setOpaque(false);
-        memberBox.setFont(BODY);
-        memberBox.setAlignmentX(Component.LEFT_ALIGNMENT);
-        memberBox.addActionListener(e -> updatePreview());
-
         form.add(field("Identity Card", icField));
         form.add(Box.createVerticalStrut(12));
         form.add(field("Name", nameField));
@@ -87,8 +82,6 @@ public class RegisterScreen extends Screen
         form.add(field("Number of Days", daysField));
         form.add(Box.createVerticalStrut(12));
         form.add(field("Room Type", typeBox));
-        form.add(Box.createVerticalStrut(14));
-        form.add(memberBox);
         form.add(Box.createVerticalStrut(18));
 
         registerButton.setFont(BODY);
@@ -155,13 +148,10 @@ public class RegisterScreen extends Screen
 
     private void register()
     {
-        String ic = icField.getText().trim();
-        String name = nameField.getText().trim();
-        Object typeChoice = typeBox.getSelectedItem();
+        Account account = app.currentAccount();
+        boolean member = account != null;
 
-        String icProblem = IdentityCard.problem(ic);
-        if (icProblem != null) { warn(icProblem); return; }
-        if (name.length() == 0) { warn("Please enter the guest's name."); return; }
+        Object typeChoice = typeBox.getSelectedItem();
         if (typeChoice == null) { warn("There is no room type to book."); return; }
 
         int days;
@@ -178,18 +168,46 @@ public class RegisterScreen extends Screen
 
         if (days <= 0) { warn("Number of days must be at least 1."); return; }
 
-        // stored without the dashes the guest may have typed
-        ic = IdentityCard.clean(ic);
+        String ic;
+        String name;
 
-        // Check-out looks a guest up by IC, so two guests cannot share one.
-        if (hotel().findCustomer(ic) != null)
+        if (member)
         {
-            warn("A guest with identity card " + ic + " is already checked in.");
+            // the account is the identity; the fields on screen are only a
+            // display of it and cannot be edited
+            ic = account.getIc();
+            name = account.getName();
+        }
+        else
+        {
+            ic = icField.getText().trim();
+            name = nameField.getText().trim();
+
+            String icProblem = IdentityCard.problem(ic);
+            if (icProblem != null) { warn(icProblem); return; }
+            if (name.length() == 0) { warn("Please enter the guest's name."); return; }
+
+            ic = IdentityCard.clean(ic);
+        }
+
+        Customer holding = hotel().findCustomer(ic);
+
+        if (holding != null)
+        {
+            if (member)
+            {
+                warn("You already hold room " + (holding.getRoom().getRoomNo() + 1)
+                    + " on floor " + (holding.getRoom().getFloor() + 1)
+                    + ". Check that stay out before booking another.");
+            }
+            else
+            {
+                warn("A guest with identity card " + ic + " is already checked in.");
+            }
             return;
         }
 
         String type = typeChoice.toString();
-        boolean member = memberBox.isSelected();
 
         if (!hotel().checkIn(ic, name, days, type, member))
         {
@@ -204,12 +222,15 @@ public class RegisterScreen extends Screen
 
         status.setText("<html>Registered <b>" + escape(name) + "</b><br>"
             + escape(type) + " for " + days + " day(s), total "
-            + money(guest.calcTotal()) + "</html>");
+            + money(guest.calcTotal()) + (member ? " (member discount)" : "") + "</html>");
 
-        icField.setText("");
-        nameField.setText("");
         daysField.setText("");
-        memberBox.setSelected(false);
+
+        if (!member)
+        {
+            icField.setText("");
+            nameField.setText("");
+        }
 
         updatePreview();
         showReceipt(name, receipt);
@@ -236,7 +257,27 @@ public class RegisterScreen extends Screen
     public void onShow()
     {
         reloadTypes();
+        showIdentity();
         updatePreview();
+    }
+
+    /** Locks the identity fields to the account, or opens them for a visitor. */
+    private void showIdentity()
+    {
+        Account account = app.currentAccount();
+
+        if (account == null)
+        {
+            icField.setEditable(true);
+            nameField.setEditable(true);
+        }
+        else
+        {
+            icField.setText(account.getIc());
+            nameField.setText(account.getName());
+            icField.setEditable(false);
+            nameField.setEditable(false);
+        }
     }
 
     /** Re-reads the types, so a price edited in Room Data shows up here. */
@@ -268,6 +309,7 @@ public class RegisterScreen extends Screen
         String type = chosen.toString();
         int free = hotel().countAvailable(type);
         int booked = hotel().countBooked(type);
+        boolean member = app.currentAccount() != null;
 
         pictureHolder.removeAll();
         pictureHolder.add(photo(type, 420, 360), BorderLayout.CENTER);
@@ -281,8 +323,8 @@ public class RegisterScreen extends Screen
             + "Booked    : " + booked + "\n\n"
             + (free == 0
                 ? "Fully booked - choose another type.\n"
-                : "For the days entered this comes to\n" + money(estimate(type))
-                  + (memberBox.isSelected() ? " after the 10% member discount." : ".")));
+                : "For the days entered this comes to\n" + money(estimate(type)) + "."
+                  + (member ? "\n\nMember - 10% off, applied\nwhen this booking is made." : "")));
 
         description.setCaretPosition(0);
     }
@@ -305,6 +347,6 @@ public class RegisterScreen extends Screen
         }
 
         if (days <= 0) return hotel().priceOf(type);
-        return hotel().estimateTotal(type, days, memberBox.isSelected());
+        return hotel().estimateTotal(type, days, app.currentAccount() != null);
     }
 }
