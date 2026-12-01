@@ -18,6 +18,9 @@ public abstract class Screen extends JPanel
     protected static final Color BLOCK = new Color(197, 208, 218);
     /** A slightly lighter grey, for a block that sits on top of another. */
     protected static final Color CARD = new Color(212, 220, 228);
+    /** The wireframe's two room states: a free room and a taken one. */
+    protected static final Color EMPTY = new Color(126, 200, 118);
+    protected static final Color FULL = new Color(232, 84, 84);
     protected static final Color INK = new Color(38, 44, 52);
     protected static final Color PAPER = Color.WHITE;
 

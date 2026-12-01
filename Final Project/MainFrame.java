@@ -22,6 +22,10 @@ public class MainFrame extends JFrame
     public static final String REGISTER = "register";
     public static final String CHECKOUT = "checkout";
     public static final String ADMIN = "admin";
+    public static final String ADMIN_MENU = "adminMenu";
+    public static final String ROOM_DATA = "roomData";
+    public static final String CUSTOMER_DATA = "customerData";
+    public static final String SUMMARY = "summary";
 
     private final Hotel hotel;
     private final DataManager data;
@@ -29,6 +33,9 @@ public class MainFrame extends JFrame
     private final JPanel deck;
     private final Map<String, Screen> screens;
     private final RegisterScreen registerScreen;
+
+    /** Set by the password screen; every admin screen checks it in onShow(). */
+    private boolean adminUnlocked = false;
 
     public MainFrame()
     {
@@ -48,8 +55,15 @@ public class MainFrame extends JFrame
         addScreen(AVAIL, new AvailabilityScreen(this));
         addScreen(REGISTER, registerScreen);
         addScreen(CHECKOUT, new CheckOutScreen(this));
-        addScreen(ADMIN, new PlaceholderScreen(this, "ADMIN PAGE", HOME,
-            "phase 5 - password, menu, room data"));
+        addScreen(ADMIN, new AdminLoginScreen(this));
+        addScreen(ADMIN_MENU, new AdminMenuScreen(this));
+        addScreen(ROOM_DATA, new RoomDataScreen(this));
+
+        // phase 6 replaces these two
+        addScreen(CUSTOMER_DATA, new PlaceholderScreen(this, "CUSTOMER DATA", ADMIN_MENU,
+            "phase 6 - look a guest up and edit the stay"));
+        addScreen(SUMMARY, new PlaceholderScreen(this, "SUMMARY REPORT", ADMIN_MENU,
+            "phase 6 - the four reports and their PDF"));
 
         setContentPane(deck);
         setJMenuBar(buildMenu());
@@ -133,6 +147,16 @@ public class MainFrame extends JFrame
     public Hotel getHotel()
     {
         return hotel;
+    }
+
+    public boolean isAdminUnlocked()
+    {
+        return adminUnlocked;
+    }
+
+    public void unlockAdmin(boolean unlocked)
+    {
+        adminUnlocked = unlocked;
     }
 
     // ---------- menu ----------

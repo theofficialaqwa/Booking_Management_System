@@ -17,9 +17,6 @@ import java.awt.*;
  */
 public class AvailabilityScreen extends Screen
 {
-    private static final Color EMPTY = new Color(126, 200, 118);
-    private static final Color FULL = new Color(232, 84, 84);
-
     private static final int LIFT_COLUMN = 3;
 
     private final JButton[][] cells = new JButton[2][7];
