@@ -44,7 +44,10 @@ public class MainFrame extends JFrame
         hotel = new Hotel();
         data = new DataManager();
 
-        String loadMessage = data.load(hotel);
+        // Nothing is printed: a print makes BlueJ open its terminal window on
+        // top of the app, and the loaded data is visible on the screens anyway.
+        data.load(hotel);
+
         cards = new CardLayout();
         deck = new JPanel(cards);
         screens = new LinkedHashMap<String, Screen>();
@@ -79,7 +82,6 @@ public class MainFrame extends JFrame
         setMinimumSize(new Dimension(1040, 700));
         setLocationRelativeTo(null);
 
-        System.out.println(loadMessage);
         go(HOME);
     }
 
