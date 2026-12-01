@@ -92,6 +92,18 @@ public abstract class Screen extends JPanel
         return "RM" + String.format("%.2f", amount);
     }
 
+    protected void warn(String message)
+    {
+        JOptionPane.showMessageDialog(this, message, "Cannot continue",
+            JOptionPane.WARNING_MESSAGE);
+    }
+
+    protected void say(String message)
+    {
+        JOptionPane.showMessageDialog(this, message, "Hotel booking",
+            JOptionPane.INFORMATION_MESSAGE);
+    }
+
     /** Shorthand for the hotel model - screens never hold their own copy. */
     protected Hotel hotel()
     {

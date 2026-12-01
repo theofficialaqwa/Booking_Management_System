@@ -42,8 +42,7 @@ public class MainFrame extends JFrame
         screens = new LinkedHashMap<String, Screen>();
 
         addScreen(HOME, new HomeScreen(this));
-        addScreen(AVAIL, new PlaceholderScreen(this, "ROOM AVAILABILITY", HOME,
-            "phase 2 - floor plan, green empty / red full"));
+        addScreen(AVAIL, new AvailabilityScreen(this));
         addScreen(REGISTER, new PlaceholderScreen(this, "REGISTRATION", HOME,
             "phase 3 - guest form, room type, member discount"));
         addScreen(CHECKOUT, new PlaceholderScreen(this, "CHECK-OUT", HOME,
