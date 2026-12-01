@@ -16,6 +16,7 @@ public class HomePanel extends JPanel
     private JLabel[][] roomLabels;
     private JLabel counterLabel;
     private JLabel refreshLabel;
+    private JLabel fileLabel;
 
     public HomePanel(Hotel hotel)
     {
@@ -94,7 +95,7 @@ public class HomePanel extends JPanel
 
     private JPanel buildCounter()
     {
-        JPanel bottom = new JPanel(new BorderLayout(8, 8));
+        JPanel row = new JPanel(new BorderLayout(8, 8));
 
         counterLabel = new JLabel(" ");
         counterLabel.setFont(counterLabel.getFont().deriveFont(Font.BOLD, 14f));
@@ -105,10 +106,24 @@ public class HomePanel extends JPanel
         JButton refreshButton = new JButton("Refresh");
         refreshButton.addActionListener(e -> refresh());
 
-        bottom.add(counterLabel, BorderLayout.WEST);
-        bottom.add(refreshLabel, BorderLayout.CENTER);
-        bottom.add(refreshButton, BorderLayout.EAST);
+        row.add(counterLabel, BorderLayout.WEST);
+        row.add(refreshLabel, BorderLayout.CENTER);
+        row.add(refreshButton, BorderLayout.EAST);
+
+        // tells the user whether the last save/load worked - the text file part
+        fileLabel = new JLabel(" ");
+        fileLabel.setFont(fileLabel.getFont().deriveFont(Font.PLAIN, 11f));
+
+        JPanel bottom = new JPanel(new BorderLayout());
+        bottom.add(row, BorderLayout.CENTER);
+        bottom.add(fileLabel, BorderLayout.SOUTH);
         return bottom;
+    }
+
+    /** Shows what the last save or load did (file names, counts). */
+    public void showFileStatus(String text)
+    {
+        fileLabel.setText(text);
     }
 
     /** Re-colours every room and updates the counters. */

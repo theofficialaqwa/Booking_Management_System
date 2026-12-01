@@ -134,6 +134,33 @@ public class Hotel
         return -1;
     }
 
+    // Used by DataManager when a saved file is loaded: the room is already
+    // known from the file, so we do not search for the first free one.
+    public boolean restoreBooking(String noIc, String name, int dayIn, int floor, int roomNo)
+    {
+        if (customerCount >= customers.length) return false;
+        if (floor < 0 || floor > 2 || roomNo < 0 || roomNo > 11) return false;
+
+        Room room = findRoom(floor, roomNo);
+        if (room == null || !room.isAvailable()) return false;
+
+        room.book();
+        customers[customerCount] = new Customer(noIc, name, room, dayIn);
+        customerCount++;
+        return true;
+    }
+
+    // Used by DataManager: a completed sale read back from the file.
+    public boolean restoreSale(String noIc, String name, String roomType, int dayIn,
+                               double total, String paymentMethod)
+    {
+        if (salesCount >= sales.length) return false;
+
+        sales[salesCount] = new Sale(noIc, name, roomType, dayIn, total, paymentMethod);
+        salesCount++;
+        return true;
+    }
+
     // Keep the money side of the booking before the customer object is dropped.
     private void recordSale(Customer customer, double total, String paymentMethod)
     {
@@ -182,6 +209,17 @@ public class Hotel
                 c.getRoom().getType(), c.getDayIn(), c.calcTotal(), "in house");
         }
         return all;
+    }
+
+    // Used by DataManager: start again from an empty hotel before loading a file,
+    // and put the default rates back (the file may then overwrite them).
+    public void reset()
+    {
+        customers = new Customer[100];
+        customerCount = 0;
+        sales = new Sale[200];
+        salesCount = 0;
+        setupRooms();
     }
 
     public Room[] getRooms()
