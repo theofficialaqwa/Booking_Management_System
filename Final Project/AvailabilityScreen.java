@@ -17,13 +17,6 @@ import java.awt.*;
  */
 public class AvailabilityScreen extends Screen
 {
-    /**
-     * A "fill the width" cap for BoxLayout. Integer.MAX_VALUE overflows its
-     * cross-axis arithmetic: the strip renders half-width and the floor
-     * buttons come out centred.
-     */
-    private static final int WIDE = 4096;
-
     private static final Color EMPTY = new Color(126, 200, 118);
     private static final Color FULL = new Color(232, 84, 84);
 
@@ -249,11 +242,9 @@ public class AvailabilityScreen extends Screen
             return;
         }
 
-        // Booking arrives with the registration screen; until then, confirm
-        // that the right room was picked.
-        say("Floor " + (floor + 1) + ", Room " + (roomNo + 1) + "\n"
-            + room.getType() + " - " + money(room.getPrice()) + " per night\n\n"
-            + "This room is available. Registering a guest comes in phase 3.");
+        // The registration form resolves the room itself; this only carries
+        // the type across so the guest does not have to pick it twice.
+        app.openRegister(room.getType());
     }
 
     // ---------- refresh ----------

@@ -28,6 +28,7 @@ public class MainFrame extends JFrame
     private final CardLayout cards;
     private final JPanel deck;
     private final Map<String, Screen> screens;
+    private final RegisterScreen registerScreen;
 
     public MainFrame()
     {
@@ -41,10 +42,11 @@ public class MainFrame extends JFrame
         deck = new JPanel(cards);
         screens = new LinkedHashMap<String, Screen>();
 
+        registerScreen = new RegisterScreen(this);
+
         addScreen(HOME, new HomeScreen(this));
         addScreen(AVAIL, new AvailabilityScreen(this));
-        addScreen(REGISTER, new PlaceholderScreen(this, "REGISTRATION", HOME,
-            "phase 3 - guest form, room type, member discount"));
+        addScreen(REGISTER, registerScreen);
         addScreen(CHECKOUT, new PlaceholderScreen(this, "CHECK-OUT", HOME,
             "phase 4 - look up by identity card, receipt, cash or card"));
         addScreen(ADMIN, new PlaceholderScreen(this, "ADMIN PAGE", HOME,
@@ -87,6 +89,13 @@ public class MainFrame extends JFrame
 
         cards.show(deck, key);
         screen.onShow();
+    }
+
+    /** Jump to registration with the room type chosen on the floor plan. */
+    public void openRegister(String type)
+    {
+        registerScreen.prefill(type);
+        go(REGISTER);
     }
 
     /** The screen currently on top. */
