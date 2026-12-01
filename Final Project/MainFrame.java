@@ -47,8 +47,7 @@ public class MainFrame extends JFrame
         addScreen(HOME, new HomeScreen(this));
         addScreen(AVAIL, new AvailabilityScreen(this));
         addScreen(REGISTER, registerScreen);
-        addScreen(CHECKOUT, new PlaceholderScreen(this, "CHECK-OUT", HOME,
-            "phase 4 - look up by identity card, receipt, cash or card"));
+        addScreen(CHECKOUT, new CheckOutScreen(this));
         addScreen(ADMIN, new PlaceholderScreen(this, "ADMIN PAGE", HOME,
             "phase 5 - password, menu, room data"));
 
