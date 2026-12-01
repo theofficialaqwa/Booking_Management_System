@@ -36,10 +36,11 @@ The window has five tabs.
                     then choose Member (10% off) or Non-member. The form
                     validates the input and shows the subtotal, the discount and
                     the payable total before the booking is made.
-  Checkout          pick a guest from the list. The receipt is itemised and the
-                    room is freed. Completed sales are kept, so the report does
-                    not forget them. "Preview" shows the receipt in a dialog and
-                    "Save receipt as PDF" writes it to a file.
+  Checkout          type the guest's IC number and press Search (or Enter). The
+                    receipt for that guest appears, and only then do Preview,
+                    Save receipt as PDF and "Check Out and Pay" become usable.
+                    The room is freed on payment and the sale is kept, so the
+                    report does not forget it.
   Admin (CRUD)      the guest list and an edit form to change the price of a
                     room type.
   Summary           occupancy table plus the sales report: current bookings,
@@ -100,6 +101,13 @@ printer set up. Instead the two output screens write a real PDF file: PdfWriter
 builds the file itself (header, objects, xref table, Courier text, page breaks,
 "Page x of y"), so no outside library has to be installed. A PDF is plain text
 with a fixed structure, which is why this needs no jar file.
+
+WHY CHECKOUT ASKS FOR THE IC NUMBER FIRST:
+With 36 rooms the list of checked-in guests gets crowded, and the cashier
+already knows who is standing at the desk. So the tab asks for the 12-digit IC
+number, validates it, and only loads the one matching booking. A wrong length,
+letters, or an IC that is not checked in are each refused with their own
+message, and the three action buttons stay disabled until a real guest is found.
 
 WHY THE SALES FILE EXISTS:
 checkout frees the room and removes the customer from the active list. If the

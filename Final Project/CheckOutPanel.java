@@ -1,28 +1,36 @@
 import javax.swing.*;
 import javax.swing.border.*;
-import javax.swing.event.*;
 import java.awt.*;
 import java.io.File;
 
 /**
- * Module 3 - Checkout & Receipt.
- * Shows every customer who is still checked in, prints the itemised receipt
- * and takes the payment. Port of the old Checkout() function.
+ * Module 3 - Checkout &amp; Receipt.
+ * The cashier types the guest's IC number, the receipt is built from the
+ * matching booking, and the payment is taken. Port of the old Checkout().
+ *
+ * IC number first, on purpose: with 36 rooms a list of guests gets crowded, and
+ * a front desk already knows which guest is standing there. Nothing else on this
+ * tab can be used until a valid IC number has been entered and found.
  *
  * @author Group CSC435
- * @version 1.0
+ * @version 2.0
  */
 public class CheckOutPanel extends JPanel
 {
     private Hotel hotel;
 
-    private DefaultListModel<String> listModel;
-    private JList<String> customerList;
+    private JTextField icField;
+    private JLabel lookupLabel;
     private JTextArea receiptArea;
     private JRadioButton cashRadio;
     private JRadioButton cardRadio;
     private JLabel messageLabel;
-    private boolean suppressSelection = false;
+    private JButton previewButton;
+    private JButton pdfButton;
+    private JButton payButton;
+
+    /** The guest whose receipt is on screen, or null when nobody is loaded. */
+    private Customer current;
 
     public CheckOutPanel(Hotel hotel)
     {
@@ -31,31 +39,39 @@ public class CheckOutPanel extends JPanel
         setLayout(new BorderLayout(12, 12));
         setBorder(new EmptyBorder(12, 12, 12, 12));
 
-        add(buildCustomerList(), BorderLayout.WEST);
+        add(buildLookup(), BorderLayout.NORTH);
         add(buildReceipt(), BorderLayout.CENTER);
         add(buildButtons(), BorderLayout.SOUTH);
 
         refresh();
     }
 
-    private JPanel buildCustomerList()
+    // ---------------- building the screen ----------------
+
+    private JPanel buildLookup()
     {
-        JPanel panel = new JPanel(new BorderLayout(8, 8));
-        panel.setBorder(BorderFactory.createTitledBorder("Checked-in customers"));
-        panel.setPreferredSize(new Dimension(380, 420));
+        JPanel panel = new JPanel(new BorderLayout(8, 6));
+        panel.setBorder(BorderFactory.createTitledBorder("Find the guest by IC number"));
 
-        listModel = new DefaultListModel<String>();
-        customerList = new JList<String>(listModel);
-        customerList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        customerList.addListSelectionListener(e ->
-        {
-            if (!suppressSelection)
-            {
-                showSelected();
-            }
-        });
+        JPanel row = new JPanel(new BorderLayout(8, 6));
 
-        panel.add(new JScrollPane(customerList), BorderLayout.CENTER);
+        icField = new JTextField();
+        icField.setToolTipText("The 12-digit IC number of a customer who is checked in");
+        icField.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 15));
+        icField.addActionListener(e -> findCustomer());      // Enter key searches
+
+        JButton searchButton = new JButton("Search");
+        searchButton.addActionListener(e -> findCustomer());
+
+        row.add(new JLabel("IC number (12 digits)"), BorderLayout.WEST);
+        row.add(icField, BorderLayout.CENTER);
+        row.add(searchButton, BorderLayout.EAST);
+
+        lookupLabel = new JLabel(" ");
+        lookupLabel.setFont(lookupLabel.getFont().deriveFont(Font.PLAIN, 11f));
+
+        panel.add(row, BorderLayout.CENTER);
+        panel.add(lookupLabel, BorderLayout.SOUTH);
         return panel;
     }
 
@@ -83,8 +99,8 @@ public class CheckOutPanel extends JPanel
         ButtonGroup group = new ButtonGroup();
         group.add(cashRadio);
         group.add(cardRadio);
-        cashRadio.addActionListener(e -> showSelected());
-        cardRadio.addActionListener(e -> showSelected());
+        cashRadio.addActionListener(e -> showCurrent());
+        cardRadio.addActionListener(e -> showCurrent());
         payment.add(cashRadio);
         payment.add(cardRadio);
 
@@ -92,13 +108,13 @@ public class CheckOutPanel extends JPanel
         messageLabel.setForeground(new Color(150, 0, 0));
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        JButton printButton = new JButton("Preview");
-        printButton.addActionListener(e -> printReceipt());
-        JButton pdfButton = new JButton("Save receipt as PDF");
+        previewButton = new JButton("Preview");
+        previewButton.addActionListener(e -> printReceipt());
+        pdfButton = new JButton("Save receipt as PDF");
         pdfButton.addActionListener(e -> saveReceiptPdf());
-        JButton payButton = new JButton("Check Out and Pay");
+        payButton = new JButton("Check Out and Pay");
         payButton.addActionListener(e -> doCheckOut());
-        buttons.add(printButton);
+        buttons.add(previewButton);
         buttons.add(pdfButton);
         buttons.add(payButton);
 
@@ -110,89 +126,116 @@ public class CheckOutPanel extends JPanel
 
     // ---------------- behaviour ----------------
 
-    /** Reloads the list of customers who are still checked in. */
+    /**
+     * Called by MainFrame whenever the data changes. The guest on screen is
+     * looked up again from the IC field, so a price edit or another check-in
+     * cannot leave a stale receipt showing.
+     */
     public void refresh()
     {
-        // remember the current selection so a refresh does not lose it
-        String keepIc = null;
-        Customer selected = selectedCustomer();
-        if (selected != null)
-        {
-            keepIc = selected.getNoIc();
-        }
+        int count = hotel.getCustomerCount();
+        lookupLabel.setText(count == 0
+            ? "No customer is checked in yet - use the Check In tab first."
+            : count + " customer(s) currently checked in. Type the IC number and press Search.");
 
-        // clearing the model fires selection events - ignore them while rebuilding
-        suppressSelection = true;
-        listModel.clear();
+        String ic = icField.getText().trim();
+        Customer still = (ic.length() == 0) ? null : hotel.findCustomer(ic);
 
-        Customer[] customers = hotel.getCustomers();
-        for (int i = 0; i < hotel.getCustomerCount(); i++)
+        if (still == null)
         {
-            Room room = customers[i].getRoom();
-            listModel.addElement(customers[i].getNoIc()
-                + "   " + customers[i].getName()
-                + "   (" + room.getType() + ", Room " + (room.getRoomNo() + 1) + ")");
-        }
-        suppressSelection = false;
+            current = null;
+            setActionsEnabled(false);
 
-        if (listModel.getSize() == 0)
-        {
-            customerList.clearSelection();
             if (receiptArea.getText().trim().length() == 0)
             {
-                receiptArea.setText("\n     No customer has checked in yet.\n\n"
-                    + "     Use the Check In tab to make a booking.");
+                receiptArea.setText(emptyHint());
             }
             return;
         }
 
-        if (keepIc != null)
-        {
-            selectInList(keepIc);
-        }
+        current = still;
+        setActionsEnabled(true);
+        showCurrent();
     }
 
-    /** Select one customer by IC (used right after a check-in). */
+    /** Used by the Check In tab right after a booking: fill the IC and load it. */
     public void selectCustomer(String noIc)
     {
-        refresh();
-        selectInList(noIc);
+        icField.setText(noIc);
+        findCustomer();
     }
 
-    private void selectInList(String noIc)
+    /** Searches for the IC in the field and loads that guest's receipt. */
+    private void findCustomer()
     {
-        for (int i = 0; i < listModel.getSize(); i++)
+        String ic = icField.getText().trim();
+
+        if (ic.length() == 0)
         {
-            if (listModel.get(i).startsWith(noIc))
-            {
-                customerList.setSelectedIndex(i);
-                customerList.ensureIndexIsVisible(i);
-                return;
-            }
+            current = null;
+            setActionsEnabled(false);
+            receiptArea.setText(emptyHint());
+            message("Please enter the IC number of the guest who is checking out.");
+            return;
         }
+
+        if (!ic.matches("[0-9]{12}"))
+        {
+            current = null;
+            setActionsEnabled(false);
+            receiptArea.setText("");
+            message("IC number must be exactly 12 digits.");
+            return;
+        }
+
+        Customer found = hotel.findCustomer(ic);
+
+        if (found == null)
+        {
+            current = null;
+            setActionsEnabled(false);
+            receiptArea.setText("");
+            message("No customer with IC " + ic + " is checked in.");
+            return;
+        }
+
+        current = found;
+        setActionsEnabled(true);
+        message(" ");
+        info("Found: " + found.getName() + " (" + found.getCustomerType() + ")"
+            + " - " + found.getRoom().getType()
+            + ", Room " + (found.getRoom().getRoomNo() + 1));
+        showCurrent();
+    }
+
+    private void showCurrent()
+    {
+        if (current == null)
+        {
+            receiptArea.setText(emptyHint());
+            return;
+        }
+        receiptArea.setText(buildReceipt(current, paymentMethod()));
+        receiptArea.setCaretPosition(0);
     }
 
     private Customer selectedCustomer()
     {
-        int index = customerList.getSelectedIndex();
-        if (index < 0 || index >= hotel.getCustomerCount())
-        {
-            return null;
-        }
-        return hotel.getCustomers()[index];
+        return current;
     }
 
-    private void showSelected()
+    private String emptyHint()
     {
-        Customer customer = selectedCustomer();
+        return "\n     Type the guest's IC number above and press Search.\n\n"
+             + "     The itemised receipt appears here, then Check Out and Pay\n"
+             + "     frees the room and records the sale.";
+    }
 
-        if (customer == null)
-        {
-            receiptArea.setText("");
-            return;
-        }
-        receiptArea.setText(buildReceipt(customer, paymentMethod()));
-        receiptArea.setCaretPosition(0);
+    private void setActionsEnabled(boolean enabled)
+    {
+        payButton.setEnabled(enabled);
+        previewButton.setEnabled(enabled);
+        pdfButton.setEnabled(enabled);
     }
 
     private String paymentMethod()
@@ -239,7 +282,7 @@ public class CheckOutPanel extends JPanel
 
         if (customer == null)
         {
-            message("Please select a customer first.");
+            message("Enter the IC number and press Search first.");
             return;
         }
 
@@ -252,9 +295,15 @@ public class CheckOutPanel extends JPanel
             return;
         }
 
+        // the guest has left: clear the search and lock the buttons again,
+        // but keep the receipt on screen as the proof of the sale
+        current = null;
+        icField.setText("");
         refresh();
         receiptArea.setText(receipt);
-        message("Paid by " + paymentMethod() + ": RM" + String.format("%.2f", total)
+        receiptArea.setCaretPosition(0);
+
+        info("Paid by " + paymentMethod() + ": RM" + String.format("%.2f", total)
             + " - " + customer.getName() + " has checked out.");
     }
 
@@ -262,13 +311,13 @@ public class CheckOutPanel extends JPanel
     {
         String text = receiptArea.getText();
 
-        if (text.trim().length() == 0)
+        if (current == null || text.trim().length() == 0)
         {
-            message("There is no receipt to print.");
+            message("There is no receipt to print. Search the IC number first.");
             return;
         }
 
-        // a preview dialog - a real print job would need java.awt.print.PrinterJob
+        // a preview dialog - the PDF button is the part that saves a real file
         JTextArea preview = new JTextArea(text);
         preview.setEditable(false);
         preview.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
@@ -284,7 +333,7 @@ public class CheckOutPanel extends JPanel
     {
         if (receiptArea.getText().trim().length() == 0)
         {
-            message("There is no receipt to save. Select a customer first.");
+            message("There is no receipt to save. Search the IC number first.");
             return;
         }
 
