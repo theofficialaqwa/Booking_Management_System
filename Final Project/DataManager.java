@@ -246,7 +246,7 @@ public class DataManager
      * the old data is already gone. Writing to .tmp and renaming means a file is
      * either the old one or the new one, never half of each.
      */
-    private boolean writeAtomically(String fileName, String[] lines)
+    static boolean writeAtomically(String fileName, String[] lines)
     {
         Path target = Paths.get(fileName);
         Path temp = Paths.get(fileName + ".tmp");
