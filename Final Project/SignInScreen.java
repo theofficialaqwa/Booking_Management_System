@@ -153,7 +153,7 @@ public class SignInScreen extends Screen
 
         clear();
         app.signIn(account);
-        app.go(MainFrame.HOME);
+        app.go(MainFrame.MY_STAY);
     }
 
     private void clear()

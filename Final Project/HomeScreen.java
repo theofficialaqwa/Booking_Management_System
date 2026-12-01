@@ -120,6 +120,7 @@ public class HomeScreen extends Screen
     {
         JPanel panel = buttons();
         panel.add(Box.createVerticalGlue());
+        addButton(panel, "my stay", MainFrame.MY_STAY);
         addButton(panel, "room availability", MainFrame.AVAIL);
         addButton(panel, "register / check-in", MainFrame.REGISTER);
         addButton(panel, "check-out", MainFrame.CHECKOUT);

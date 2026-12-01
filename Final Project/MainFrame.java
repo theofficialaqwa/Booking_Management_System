@@ -23,6 +23,7 @@ public class MainFrame extends JFrame
     public static final String CHECKOUT = "checkout";
     public static final String SIGN_IN = "signIn";
     public static final String SIGN_UP = "signUp";
+    public static final String MY_STAY = "myStay";
     public static final String ADMIN_MENU = "adminMenu";
     public static final String ROOM_DATA = "roomData";
     public static final String CUSTOMER_DATA = "customerData";
@@ -67,6 +68,7 @@ public class MainFrame extends JFrame
         addScreen(CHECKOUT, new CheckOutScreen(this));
         addScreen(SIGN_IN, new SignInScreen(this));
         addScreen(SIGN_UP, new SignUpScreen(this));
+        addScreen(MY_STAY, new MyStayScreen(this));
         addScreen(ADMIN_MENU, new AdminMenuScreen(this));
         addScreen(ROOM_DATA, new RoomDataScreen(this));
 
