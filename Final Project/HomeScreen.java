@@ -1,11 +1,15 @@
 import javax.swing.*;
 import java.awt.*;
+import java.util.Random;
 
 public class HomeScreen extends Screen
 {
     private final CardLayout actions = new CardLayout();
     private final JPanel actionCard = new JPanel(actions);
     private final JLabel whoLabel = new JLabel(" ");
+    private final JPanel pictureHolder = new JPanel(new BorderLayout());
+    private final JLabel description = new JLabel(" ", SwingConstants.CENTER);
+    private final Random random = new Random();
 
     public HomeScreen(MainFrame app)
     {
@@ -64,16 +68,19 @@ public class HomeScreen extends Screen
         JPanel body = new JPanel(new BorderLayout(16, 0));
         body.setOpaque(false);
 
-        JLabel picture = bar("pic 1", 0);
-        picture.setPreferredSize(new Dimension(420, 300));
+        pictureHolder.setOpaque(true);
+        pictureHolder.setBackground(BLOCK);
+        pictureHolder.setPreferredSize(new Dimension(420, 300));
 
-        JLabel description = bar("room description", 0);
+        description.setOpaque(true);
+        description.setBackground(BLOCK);
+        description.setForeground(INK);
         description.setFont(BODY);
         description.setPreferredSize(new Dimension(400, 300));
 
         JPanel media = new JPanel(new GridLayout(1, 2, 16, 0));
         media.setOpaque(false);
-        media.add(picture);
+        media.add(pictureHolder);
         media.add(description);
 
         JPanel column = new JPanel(new BorderLayout(0, 12));
@@ -152,6 +159,8 @@ public class HomeScreen extends Screen
     // Refresh
     public void onShow()
     {
+        spotlight();
+
         Account account = app.currentAccount();
 
         if (account == null)
@@ -164,5 +173,28 @@ public class HomeScreen extends Screen
             whoLabel.setText("<html>Signed in as <b>" + escape(account.getName()) + "</b></html>");
             actions.show(actionCard, "signedIn");
         }
+    }
+
+    // Spotlight
+    private void spotlight()
+    {
+        String[] types = hotel().getRoomTypes();
+        if (types.length == 0) return;
+
+        String type = types[random.nextInt(types.length)];
+
+        pictureHolder.removeAll();
+        pictureHolder.add(photo(type, 420, 300), BorderLayout.CENTER);
+        pictureHolder.revalidate();
+        pictureHolder.repaint();
+
+        int free = hotel().countAvailable(type);
+        int total = free + hotel().countBooked(type);
+
+        description.setText("<html><div style='text-align:center'>"
+            + "<b>" + escape(type) + "</b><br><br>"
+            + money(hotel().priceOf(type)) + " per night<br><br>"
+            + free + " of " + total + " rooms available<br><br>"
+            + "<font size='2'>&larr; room description</font></div></html>");
     }
 }

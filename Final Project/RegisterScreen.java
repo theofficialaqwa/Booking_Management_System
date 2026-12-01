@@ -14,6 +14,10 @@ public class RegisterScreen extends Screen
     private final JLabel status = new JLabel(" ");
 
     private final JButton registerButton = new JButton("Register");
+    private final JButton pdfButton = new JButton("Save receipt as PDF");
+
+    private String lastReceipt = "";
+    private String lastName = "";
 
     public RegisterScreen(MainFrame app)
     {
@@ -80,6 +84,14 @@ public class RegisterScreen extends Screen
         buttonRow.setAlignmentX(Component.LEFT_ALIGNMENT);
         buttonRow.setMaximumSize(new Dimension(WIDE, 42));
         buttonRow.add(registerButton);
+
+        pdfButton.setFont(SMALL);
+        pdfButton.setBackground(CARD);
+        pdfButton.setOpaque(true);
+        pdfButton.setFocusPainted(false);
+        pdfButton.setEnabled(false);
+        pdfButton.addActionListener(e -> saveReceiptPdf());
+        buttonRow.add(pdfButton);
 
         form.add(buttonRow);
         form.add(Box.createVerticalStrut(10));
@@ -208,8 +220,35 @@ public class RegisterScreen extends Screen
             nameField.setText("");
         }
 
+        lastReceipt = receipt;
+        lastName = name;
+        pdfButton.setEnabled(true);
+
         updatePreview();
         showReceipt(name, receipt);
+    }
+
+    // Receipt
+    private void saveReceiptPdf()
+    {
+        if (lastReceipt.length() == 0) return;
+
+        java.io.File target = PdfWriter.askTarget(this, "Save receipt as PDF",
+            "receipt_" + PdfWriter.safeFileName(lastName, "guest") + ".pdf");
+
+        if (target == null) return;
+
+        PdfWriter pdf = new PdfWriter("Hotel receipt - " + lastName);
+        pdf.addText(lastReceipt);
+
+        if (pdf.save(target.getAbsolutePath()))
+        {
+            say("Receipt saved to:\n" + target.getAbsolutePath());
+        }
+        else
+        {
+            warn("Could not save " + target.getAbsolutePath());
+        }
     }
 
     private void showReceipt(String name, String receipt)

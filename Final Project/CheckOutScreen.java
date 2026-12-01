@@ -14,7 +14,11 @@ public class CheckOutScreen extends Screen
 
     private final JButton confirmButton = new JButton("Confirm check-out");
 
+    private final JButton pdfButton = new JButton("Save receipt as PDF");
+
     private String pendingIc;
+    private String lastReceipt = "";
+    private String lastName = "";
 
     public CheckOutScreen(MainFrame app)
     {
@@ -129,8 +133,16 @@ public class CheckOutScreen extends Screen
         confirmButton.setEnabled(false);
         confirmButton.addActionListener(e -> confirm());
 
+        pdfButton.setFont(SMALL);
+        pdfButton.setBackground(CARD);
+        pdfButton.setOpaque(true);
+        pdfButton.setFocusPainted(false);
+        pdfButton.setEnabled(false);
+        pdfButton.addActionListener(e -> saveReceiptPdf());
+
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         buttons.setOpaque(false);
+        buttons.add(pdfButton);
         buttons.add(confirmButton);
 
         status.setFont(SMALL);
@@ -179,8 +191,12 @@ public class CheckOutScreen extends Screen
         Customer guest = hotel().findCustomer(pendingIc);
         if (guest == null) return;
 
-        receiptArea.setText(Receipts.build(guest, payment(), "Still checked in"));
+        lastReceipt = Receipts.build(guest, payment(), "Still checked in");
+        lastName = guest.getName();
+
+        receiptArea.setText(lastReceipt);
         receiptArea.setCaretPosition(0);
+        pdfButton.setEnabled(true);
     }
 
     private void confirm()
@@ -209,6 +225,10 @@ public class CheckOutScreen extends Screen
 
         app.save();
 
+        lastReceipt = slip;
+        lastName = guest.getName();
+        pdfButton.setEnabled(true);
+
         receiptArea.setText(slip);
         receiptArea.setCaretPosition(0);
 
@@ -221,14 +241,39 @@ public class CheckOutScreen extends Screen
             + " recorded as " + method + ".");
     }
 
-    @Override
+    // Receipt
+    private void saveReceiptPdf()
+    {
+        if (lastReceipt.length() == 0) return;
+
+        java.io.File target = PdfWriter.askTarget(this, "Save receipt as PDF",
+            "receipt_" + PdfWriter.safeFileName(lastName, "guest") + ".pdf");
+
+        if (target == null) return;
+
+        PdfWriter pdf = new PdfWriter("Hotel receipt - " + lastName);
+        pdf.addText(lastReceipt);
+
+        if (pdf.save(target.getAbsolutePath()))
+        {
+            say("Receipt saved to:\n" + target.getAbsolutePath());
+        }
+        else
+        {
+            warn("Could not save " + target.getAbsolutePath());
+        }
+    }
+
     // Refresh
+    @Override
     public void onShow()
     {
         pendingIc = null;
         icField.setText("");
         cashButton.setSelected(true);
         confirmButton.setEnabled(false);
+        pdfButton.setEnabled(false);
+        lastReceipt = "";
         receiptArea.setText("Enter the guest's identity card number and press submit.");
         status.setText(" ");
     }
