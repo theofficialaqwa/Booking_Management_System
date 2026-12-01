@@ -4,16 +4,23 @@ import java.awt.*;
 
 /**
  * Module 5 - Summary (Admin).
- * Occupancy per room type plus the sales report: total revenue and the
- * highest / lowest spending customer. Port of the old Sales_Report().
+ * Occupancy per room type plus the sales report: money collected, total sales
+ * and the highest / lowest spending customer. Port of the old Sales_Report().
+ *
+ * A JComboBox filters the whole report down to one room type: the occupancy
+ * table, the money totals and the completed-sales list all follow it.
  *
  * @author Group CSC435
- * @version 1.0
+ * @version 1.1
  */
 public class SummaryPanel extends JPanel
 {
+    /** First choice in the filter: no filtering at all. */
+    public static final String ALL_TYPES = "All room types";
+
     private Hotel hotel;
     private JTextArea reportArea;
+    private JComboBox<String> typeFilter;
 
     public SummaryPanel(Hotel hotel)
     {
@@ -27,6 +34,12 @@ public class SummaryPanel extends JPanel
         reportArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
 
         JPanel bottom = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        bottom.add(new JLabel("Room type:"));
+
+        typeFilter = new JComboBox<String>(filterChoices());
+        typeFilter.addActionListener(e -> refresh());
+        bottom.add(typeFilter);
+
         JButton refreshButton = new JButton("Refresh report");
         refreshButton.addActionListener(e -> refresh());
         bottom.add(refreshButton);
@@ -41,12 +54,51 @@ public class SummaryPanel extends JPanel
         refresh();
     }
 
-    public void refresh()
+    /** "All room types" followed by every type the hotel actually has. */
+    private String[] filterChoices()
     {
         String[] types = hotel.getRoomTypes();
+        String[] choices = new String[types.length + 1];
+
+        choices[0] = ALL_TYPES;
+        for (int i = 0; i < types.length; i++)
+        {
+            choices[i + 1] = types[i];
+        }
+        return choices;
+    }
+
+    /** The selected type, or null when the filter is set to "All room types". */
+    private String selectedType()
+    {
+        Object chosen = typeFilter.getSelectedItem();
+
+        if (chosen == null || chosen.equals(ALL_TYPES)) return null;
+        return chosen.toString();
+    }
+
+    /** True when a room type is selected - used for the report headings. */
+    private boolean isFiltered()
+    {
+        return selectedType() != null;
+    }
+
+    private String title(String text)
+    {
+        String heading = "============== " + text + " ==============";
+
+        if (isFiltered()) heading = "============== " + text + " - " + selectedType() + " ==============";
+        return heading + "\n";
+    }
+
+    public void refresh()
+    {
+        String type = selectedType();               // null = every room type
         String line = "--------------------------------------------------------------\n";
 
-        String text = "============== ROOM OCCUPANCY ==============\n";
+        String[] types = (type == null) ? hotel.getRoomTypes() : new String[] { type };
+
+        String text = title("ROOM OCCUPANCY");
         text = text + String.format("%-18s %6s %7s %6s %10s\n", "ROOM TYPE", "ROOMS", "BOOKED", "FREE", "RATE");
 
         int totalRooms = 0;
@@ -72,15 +124,15 @@ public class SummaryPanel extends JPanel
         text = text + "Occupancy rate: "
             + String.format("%.1f", totalRooms == 0 ? 0.0 : totalBooked * 100.0 / totalRooms) + "%\n";
 
-        text = text + "\n=============== SALES SUMMARY ===============\n";
+        text = text + "\n" + title("SALES SUMMARY");
 
         // Live bookings and completed sales are counted separately, then
         // combined: a guest who checks out must not erase their own sale
-        // from the report. getAllSales() gives one list of both.
-        int live = hotel.getCustomerCount();
-        int completed = hotel.getSalesCount();
-        double liveTotal = hotel.totalRevenue();
-        double collected = hotel.salesTotal();
+        // from the report. Both sides obey the room-type filter.
+        int live = countLive(type);
+        int completed = countCompleted(type);
+        double liveTotal = liveTotal(type);
+        double collected = completedTotal(type);
 
         text = text + String.format("%-22s %d\n", "Customers checked in", live);
         text = text + String.format("%-22s RM%.2f\n", "Current bookings", liveTotal);
@@ -88,7 +140,7 @@ public class SummaryPanel extends JPanel
         text = text + String.format("%-22s RM%.2f\n", "Collected", collected);
         text = text + String.format("%-22s RM%.2f\n", "Total sales", liveTotal + collected);
 
-        Sale[] allSales = hotel.getAllSales();
+        Sale[] allSales = combinedSales(type);
         Sale highest = null;
         Sale lowest = null;
         double grandTotal = 0;
@@ -115,27 +167,114 @@ public class SummaryPanel extends JPanel
         }
         else
         {
-            text = text + "\nNo customer has checked in yet. No sales to report.\n";
+            text = text + "\nNo sales for this choice yet.\n";
         }
 
-        text = text + "\n--------------- COMPLETED SALES ---------------\n";
+        text = text + "\n" + title("COMPLETED SALES");
 
         if (completed == 0)
         {
-            text = text + "No guest has checked out yet.\n";
+            text = text + "No completed sale for this choice yet.\n";
         }
         else
         {
-            Sale[] sales = hotel.getSales();
             // newest first, last 10 only - a long list would scroll away
-            int first = completed > 10 ? completed - 10 : 0;
-            for (int i = completed - 1; i >= first; i--)
+            int shown = 0;
+            for (int i = hotel.getSalesCount() - 1; i >= 0 && shown < 10; i--)
             {
-                text = text + sales[i] + "\n";
+                Sale sale = hotel.getSales()[i];
+                if (type != null && !sale.getRoomType().equals(type)) continue;
+
+                text = text + sale + "\n";
+                shown++;
             }
         }
 
         reportArea.setText(text);
         reportArea.setCaretPosition(0);
+    }
+
+    // ---------- filters: one place that decides what a type means ----------
+
+    /** type == null means "every room type". */
+    private boolean matches(Sale sale, String type)
+    {
+        return type == null || sale.getRoomType().equals(type);
+    }
+
+    /** Guests still in the hotel, optionally only of one room type. */
+    private int countLive(String type)
+    {
+        Customer[] customers = hotel.getCustomers();
+        int count = 0;
+
+        for (int i = 0; i < hotel.getCustomerCount(); i++)
+        {
+            if (type == null || customers[i].getRoom().getType().equals(type)) count++;
+        }
+        return count;
+    }
+
+    private double liveTotal(String type)
+    {
+        Customer[] customers = hotel.getCustomers();
+        double total = 0;
+
+        for (int i = 0; i < hotel.getCustomerCount(); i++)
+        {
+            if (type == null || customers[i].getRoom().getType().equals(type))
+            {
+                total = total + customers[i].calcTotal();
+            }
+        }
+        return total;
+    }
+
+    private int countCompleted(String type)
+    {
+        int count = 0;
+
+        for (int i = 0; i < hotel.getSalesCount(); i++)
+        {
+            if (matches(hotel.getSales()[i], type)) count++;
+        }
+        return count;
+    }
+
+    private double completedTotal(String type)
+    {
+        double total = 0;
+
+        for (int i = 0; i < hotel.getSalesCount(); i++)
+        {
+            Sale sale = hotel.getSales()[i];
+            if (matches(sale, type)) total = total + sale.getTotal();
+        }
+        return total;
+    }
+
+    /** Completed sales plus the guests still in house, kept to one room type. */
+    private Sale[] combinedSales(String type)
+    {
+        Sale[] everything = hotel.getAllSales();
+        int count = 0;
+
+        for (int i = 0; i < everything.length; i++)
+        {
+            if (matches(everything[i], type)) count++;
+        }
+
+        Sale[] kept = new Sale[count];
+        int next = 0;
+
+        for (int i = 0; i < everything.length; i++)
+        {
+            if (matches(everything[i], type))
+            {
+                kept[next] = everything[i];
+                next++;
+            }
+        }
+        return kept;
     }
 }
