@@ -21,7 +21,8 @@ public class MainFrame extends JFrame
     public static final String AVAIL = "availability";
     public static final String REGISTER = "register";
     public static final String CHECKOUT = "checkout";
-    public static final String ADMIN = "admin";
+    public static final String SIGN_IN = "signIn";
+    public static final String SIGN_UP = "signUp";
     public static final String ADMIN_MENU = "adminMenu";
     public static final String ROOM_DATA = "roomData";
     public static final String CUSTOMER_DATA = "customerData";
@@ -33,8 +34,12 @@ public class MainFrame extends JFrame
     private final JPanel deck;
     private final Map<String, Screen> screens;
     private final RegisterScreen registerScreen;
+    private final AccountManager accounts;
 
-    /** Set by the password screen; every admin screen checks it in onShow(). */
+    /** Who is signed in, or null. The admin is never an Account. */
+    private Account currentAccount;
+
+    /** Set by signing in as staff; every admin screen checks it in onShow(). */
     private boolean adminUnlocked = false;
 
     public MainFrame()
@@ -43,10 +48,12 @@ public class MainFrame extends JFrame
 
         hotel = new Hotel();
         data = new DataManager();
+        accounts = new AccountManager();
 
         // Nothing is printed: a print makes BlueJ open its terminal window on
         // top of the app, and the loaded data is visible on the screens anyway.
         data.load(hotel);
+        accounts.load();
 
         cards = new CardLayout();
         deck = new JPanel(cards);
@@ -58,7 +65,8 @@ public class MainFrame extends JFrame
         addScreen(AVAIL, new AvailabilityScreen(this));
         addScreen(REGISTER, registerScreen);
         addScreen(CHECKOUT, new CheckOutScreen(this));
-        addScreen(ADMIN, new AdminLoginScreen(this));
+        addScreen(SIGN_IN, new SignInScreen(this));
+        addScreen(SIGN_UP, new SignUpScreen(this));
         addScreen(ADMIN_MENU, new AdminMenuScreen(this));
         addScreen(ROOM_DATA, new RoomDataScreen(this));
 
@@ -127,10 +135,11 @@ public class MainFrame extends JFrame
         if (screen != null) screen.onShow();
     }
 
-    /** Called by every screen that changes the data. */
+    /** Called by every screen that changes the data - bookings and accounts. */
     public void save()
     {
         data.save(hotel);
+        accounts.save();
     }
 
     /**
@@ -148,14 +157,42 @@ public class MainFrame extends JFrame
         return hotel;
     }
 
+    public AccountManager accounts()
+    {
+        return accounts;
+    }
+
+    /** The signed-in guest, or null for a visitor or the staff. */
+    public Account currentAccount()
+    {
+        return currentAccount;
+    }
+
+    /** A guest signed in: they are a Member while the session lasts. */
+    public void signIn(Account account)
+    {
+        currentAccount = account;
+        adminUnlocked = false;
+    }
+
+    /** The staff signed in: no guest, only the admin side. */
+    public void signInAsAdmin()
+    {
+        currentAccount = null;
+        adminUnlocked = true;
+    }
+
+    /** Ends whichever session is open and returns to the front page. */
+    public void signOut()
+    {
+        currentAccount = null;
+        adminUnlocked = false;
+        go(HOME);
+    }
+
     public boolean isAdminUnlocked()
     {
         return adminUnlocked;
-    }
-
-    public void unlockAdmin(boolean unlocked)
-    {
-        adminUnlocked = unlocked;
     }
 
     // ---------- menu ----------

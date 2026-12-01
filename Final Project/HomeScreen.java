@@ -4,22 +4,32 @@ import java.awt.*;
 /**
  * Screen 1 - Home.
  *
- * The landing page: the hotel banner, a one-line description, and the three
- * ways into the guest side. The room spotlight is drawn as an empty block for
- * now - it needs the room photos, which arrive with the registration screen.
+ * The landing page: the hotel banner, a one-line description, and the ways into
+ * the rest of the app. Those change with who is signed in - a visitor gets sign
+ * in / sign up, a guest gets their name and a way out.
+ *
+ * The room spotlight waits for the photos (images/README.md says how to name
+ * them); the room counts live on the availability screen, not here.
  *
  * @author Group CSC435
  * @version 2.0
  */
 public class HomeScreen extends Screen
 {
+    private final CardLayout actions = new CardLayout();
+    private final JPanel actionCard = new JPanel(actions);
+    private final JLabel whoLabel = new JLabel(" ");
+
     public HomeScreen(MainFrame app)
     {
         super(app);
 
+        actionCard.setOpaque(false);
+        actionCard.add(buildGuest(), "signedOut");
+        actionCard.add(buildSignedIn(), "signedIn");
+
         add(buildTop(), BorderLayout.NORTH);
         add(buildBody(), BorderLayout.CENTER);
-        add(buildFooter(), BorderLayout.SOUTH);
     }
 
     // ---------- layout ----------
@@ -70,7 +80,6 @@ public class HomeScreen extends Screen
 
         JLabel picture = bar("pic 1", 0);
         picture.setPreferredSize(new Dimension(420, 300));
-        picture.setMaximumSize(new Dimension(420, 300));
 
         JLabel description = bar("room description", 0);
         description.setFont(BODY);
@@ -81,24 +90,54 @@ public class HomeScreen extends Screen
         media.add(picture);
         media.add(description);
 
+        JPanel column = new JPanel(new BorderLayout(0, 12));
+        column.setOpaque(false);
+        column.setPreferredSize(new Dimension(280, 300));
+        column.add(whoLabel, BorderLayout.NORTH);
+        column.add(actionCard, BorderLayout.CENTER);
+
         body.add(media, BorderLayout.CENTER);
-        body.add(buildMenu(), BorderLayout.EAST);
+        body.add(column, BorderLayout.EAST);
         return body;
     }
 
-    private JPanel buildMenu()
+    /** What a visitor sees: get in, or look around. */
+    private JPanel buildGuest()
     {
-        JPanel menu = new JPanel(new GridLayout(3, 1, 0, 16));
-        menu.setOpaque(false);
-        menu.setPreferredSize(new Dimension(280, 300));
-
-        menu.add(bigButton("room availability", MainFrame.AVAIL));
-        menu.add(bigButton("register / check-in", MainFrame.REGISTER));
-        menu.add(bigButton("check-out", MainFrame.CHECKOUT));
-        return menu;
+        JPanel panel = buttons();
+        panel.add(Box.createVerticalGlue());
+        addButton(panel, "room availability", MainFrame.AVAIL);
+        addButton(panel, "register / check-in", MainFrame.REGISTER);
+        addButton(panel, "check-out", MainFrame.CHECKOUT);
+        addButton(panel, "sign in", MainFrame.SIGN_IN);
+        addButton(panel, "sign up", MainFrame.SIGN_UP);
+        panel.add(Box.createVerticalGlue());
+        return panel;
     }
 
-    private JButton bigButton(String text, final String target)
+    /** What a signed-in guest sees: the same desk, plus a way out. */
+    private JPanel buildSignedIn()
+    {
+        JPanel panel = buttons();
+        panel.add(Box.createVerticalGlue());
+        addButton(panel, "room availability", MainFrame.AVAIL);
+        addButton(panel, "register / check-in", MainFrame.REGISTER);
+        addButton(panel, "check-out", MainFrame.CHECKOUT);
+        addButton(panel, "sign out", null);
+        panel.add(Box.createVerticalGlue());
+        return panel;
+    }
+
+    private JPanel buttons()
+    {
+        JPanel panel = new JPanel();
+        panel.setOpaque(false);
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        return panel;
+    }
+
+    /** One grey button, "sign out" being the only one with no destination. */
+    private void addButton(JPanel panel, String text, final String target)
     {
         JButton button = new JButton(text);
         button.setFont(BODY);
@@ -106,25 +145,22 @@ public class HomeScreen extends Screen
         button.setForeground(INK);
         button.setOpaque(true);
         button.setFocusPainted(false);
-        button.addActionListener(e -> app.go(target));
-        return button;
-    }
+        button.setAlignmentX(Component.LEFT_ALIGNMENT);
+        button.setPreferredSize(new Dimension(260, 56));
+        button.setMinimumSize(new Dimension(260, 56));
+        button.setMaximumSize(new Dimension(WIDE, 56));
 
-    /** Only the way into the admin side; the room counts live on the map screen. */
-    private JPanel buildFooter()
-    {
-        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
-        footer.setOpaque(false);
+        if (target == null)
+        {
+            button.addActionListener(e -> app.signOut());
+        }
+        else
+        {
+            button.addActionListener(e -> app.go(target));
+        }
 
-        JButton admin = new JButton("admin");
-        admin.setFont(SMALL);
-        admin.setBackground(BLOCK);
-        admin.setOpaque(true);
-        admin.setFocusPainted(false);
-        admin.addActionListener(e -> app.go(MainFrame.ADMIN));
-
-        footer.add(admin);
-        return footer;
+        panel.add(button);
+        panel.add(Box.createVerticalStrut(10));
     }
 
     // ---------- refresh ----------
@@ -132,7 +168,17 @@ public class HomeScreen extends Screen
     @Override
     public void onShow()
     {
-        // Nothing to refresh yet: the room spotlight arrives with the photos
-        // in phase 3, and the room counts belong on the availability screen.
+        Account account = app.currentAccount();
+
+        if (account == null)
+        {
+            whoLabel.setText(" ");
+            actions.show(actionCard, "signedOut");
+        }
+        else
+        {
+            whoLabel.setText("<html>Signed in as <b>" + escape(account.getName()) + "</b></html>");
+            actions.show(actionCard, "signedIn");
+        }
     }
 }

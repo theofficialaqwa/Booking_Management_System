@@ -144,7 +144,7 @@ public class SummaryScreen extends Screen
     {
         if (!app.isAdminUnlocked())
         {
-            app.go(MainFrame.ADMIN);
+            app.go(MainFrame.SIGN_IN);
             return;
         }
 

@@ -50,7 +50,7 @@ public class AdminMenuScreen extends Screen
     {
         if (!app.isAdminUnlocked())
         {
-            app.go(MainFrame.ADMIN);
+            app.go(MainFrame.SIGN_IN);
         }
     }
 }
