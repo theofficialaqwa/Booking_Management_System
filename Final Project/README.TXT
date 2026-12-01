@@ -38,12 +38,15 @@ The window has five tabs.
                     the payable total before the booking is made.
   Checkout          pick a guest from the list. The receipt is itemised and the
                     room is freed. Completed sales are kept, so the report does
-                    not forget them.
+                    not forget them. "Preview" shows the receipt in a dialog and
+                    "Save receipt as PDF" writes it to a file.
   Admin (CRUD)      the guest list and an edit form to change the price of a
                     room type.
   Summary           occupancy table plus the sales report: current bookings,
                     money collected, total sales, highest and lowest spender,
-                    average per sale and the recent completed sales.
+                    average per sale and the recent completed sales. The
+                    "Room type" filter narrows the whole report to one type, and
+                    "Save report as PDF" writes what is on screen to a file.
 
 File menu:
   Save data         writes the three text files described below.
@@ -66,6 +69,7 @@ CLASSES:
   Sale              one completed booking, with the amount frozen at checkout
   jframe            the small pop-up window used for messages
   DataManager       reading and writing the text files
+  PdfWriter         writes a receipt or a report as a PDF file
 
 DATA FILES (written in this folder):
   hotel_database.csv   the guests who are staying now. The header and column
@@ -89,6 +93,13 @@ gives RM216 for a member and RM240 for a walk-in on the same room. Hotel keeps
 them in one Customer[] array and never checks which one it has; the JVM decides
 at run time. The check-in form's price estimate goes through the same method, so
 the estimate and the real booking can never disagree.
+
+PRINTING AND PDF:
+There is no print dialog, because the machine at the presentation may not have a
+printer set up. Instead the two output screens write a real PDF file: PdfWriter
+builds the file itself (header, objects, xref table, Courier text, page breaks,
+"Page x of y"), so no outside library has to be installed. A PDF is plain text
+with a fixed structure, which is why this needs no jar file.
 
 WHY THE SALES FILE EXISTS:
 checkout frees the room and removes the customer from the active list. If the

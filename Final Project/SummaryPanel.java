@@ -1,6 +1,7 @@
 import javax.swing.*;
 import javax.swing.border.*;
 import java.awt.*;
+import java.io.File;
 
 /**
  * Module 5 - Summary (Admin).
@@ -43,6 +44,10 @@ public class SummaryPanel extends JPanel
         JButton refreshButton = new JButton("Refresh report");
         refreshButton.addActionListener(e -> refresh());
         bottom.add(refreshButton);
+
+        JButton pdfButton = new JButton("Save report as PDF");
+        pdfButton.addActionListener(e -> saveReportPdf());
+        bottom.add(pdfButton);
 
         JPanel holder = new JPanel(new BorderLayout());
         holder.setBorder(BorderFactory.createTitledBorder("Hotel summary report"));
@@ -213,6 +218,55 @@ public class SummaryPanel extends JPanel
 
         reportArea.setText(text);
         reportArea.setCaretPosition(0);
+    }
+
+    /**
+     * Saves the report exactly as it is on screen - including the room-type
+     * filter - as a PDF file.
+     */
+    private void saveReportPdf()
+    {
+        String type = selectedType();
+        String suffix = (type == null)
+            ? "all_room_types"
+            : PdfWriter.safeFileName(type, "room_type");
+
+        File target = PdfWriter.askTarget(this, "Save summary report as PDF",
+            "hotel_summary_" + suffix + ".pdf");
+
+        if (target == null) return;
+
+        if (writeReportPdf(target))
+        {
+            JOptionPane.showMessageDialog(this,
+                "Report saved to:\n" + target.getAbsolutePath(),
+                "Report saved", JOptionPane.INFORMATION_MESSAGE);
+        }
+        else
+        {
+            JOptionPane.showMessageDialog(this,
+                "Could not save " + target.getAbsolutePath(),
+                "Save failed", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    /**
+     * Writes the report currently on screen to target, filter and all.
+     * Not private, so the test harness can check the file without a dialog.
+     */
+    public boolean writeReportPdf(File target)
+    {
+        if (target == null) return false;
+
+        String text = reportArea.getText();
+        if (text.trim().length() == 0) return false;
+
+        String type = selectedType();
+        PdfWriter pdf = new PdfWriter("Hotel summary report"
+            + (type == null ? "" : " - " + type));
+        pdf.addText(text);
+
+        return pdf.save(target.getAbsolutePath());
     }
 
     // ---------- filters: one place that decides what a type means ----------

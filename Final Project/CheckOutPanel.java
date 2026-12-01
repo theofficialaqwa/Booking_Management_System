@@ -2,6 +2,7 @@ import javax.swing.*;
 import javax.swing.border.*;
 import javax.swing.event.*;
 import java.awt.*;
+import java.io.File;
 
 /**
  * Module 3 - Checkout & Receipt.
@@ -91,11 +92,14 @@ public class CheckOutPanel extends JPanel
         messageLabel.setForeground(new Color(150, 0, 0));
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        JButton printButton = new JButton("Print");
+        JButton printButton = new JButton("Preview");
         printButton.addActionListener(e -> printReceipt());
+        JButton pdfButton = new JButton("Save receipt as PDF");
+        pdfButton.addActionListener(e -> saveReceiptPdf());
         JButton payButton = new JButton("Check Out and Pay");
         payButton.addActionListener(e -> doCheckOut());
         buttons.add(printButton);
+        buttons.add(pdfButton);
         buttons.add(payButton);
 
         bottom.add(payment, BorderLayout.WEST);
@@ -272,9 +276,65 @@ public class CheckOutPanel extends JPanel
             "Receipt preview", JOptionPane.PLAIN_MESSAGE);
     }
 
+    /**
+     * Saves the receipt on screen as a PDF. No printer and no extra library:
+     * PdfWriter writes the file itself.
+     */
+    private void saveReceiptPdf()
+    {
+        if (receiptArea.getText().trim().length() == 0)
+        {
+            message("There is no receipt to save. Select a customer first.");
+            return;
+        }
+
+        Customer customer = selectedCustomer();
+        String guest = (customer == null) ? "guest" : PdfWriter.safeFileName(customer.getName(), "guest");
+
+        File target = PdfWriter.askTarget(this, "Save receipt as PDF",
+            "receipt_" + guest + ".pdf");
+
+        if (target == null) return;
+
+        if (writeReceiptPdf(target))
+        {
+            info("Receipt saved: " + target.getName());
+        }
+        else
+        {
+            message("Could not save " + target.getAbsolutePath());
+        }
+    }
+
+    /**
+     * Writes whatever receipt is in the panel to target.
+     * Not private, so the test harness can check the file without a dialog.
+     */
+    public boolean writeReceiptPdf(File target)
+    {
+        if (target == null) return false;
+
+        String text = receiptArea.getText();
+        if (text.trim().length() == 0) return false;
+
+        Customer customer = selectedCustomer();
+        String guest = (customer == null) ? "guest" : PdfWriter.safeFileName(customer.getName(), "guest");
+
+        PdfWriter pdf = new PdfWriter("Hotel receipt - " + guest);
+        pdf.addText(text);
+
+        return pdf.save(target.getAbsolutePath());
+    }
+
     private void message(String text)
     {
         messageLabel.setForeground(new Color(150, 0, 0));
+        messageLabel.setText(text);
+    }
+
+    private void info(String text)
+    {
+        messageLabel.setForeground(new Color(0, 110, 0));
         messageLabel.setText(text);
     }
 }
