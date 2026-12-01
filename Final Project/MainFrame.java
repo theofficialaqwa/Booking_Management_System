@@ -59,11 +59,8 @@ public class MainFrame extends JFrame
         addScreen(ADMIN_MENU, new AdminMenuScreen(this));
         addScreen(ROOM_DATA, new RoomDataScreen(this));
 
-        // phase 6 replaces these two
-        addScreen(CUSTOMER_DATA, new PlaceholderScreen(this, "CUSTOMER DATA", ADMIN_MENU,
-            "phase 6 - look a guest up and edit the stay"));
-        addScreen(SUMMARY, new PlaceholderScreen(this, "SUMMARY REPORT", ADMIN_MENU,
-            "phase 6 - the four reports and their PDF"));
+        addScreen(CUSTOMER_DATA, new CustomerDataScreen(this));
+        addScreen(SUMMARY, new SummaryScreen(this));
 
         setContentPane(deck);
         setJMenuBar(buildMenu());
