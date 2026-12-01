@@ -204,6 +204,7 @@ public class AdminPanel extends JPanel
         message("Updated " + changed + " room(s) of type " + type
             + " to RM" + String.format("%.2f", newPrice));
         main.refreshAll();
+        main.saveQuietly();
     }
 
     private void message(String text)

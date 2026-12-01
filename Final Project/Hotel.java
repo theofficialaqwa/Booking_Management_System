@@ -189,17 +189,33 @@ public class Hotel
     public boolean restoreSale(String noIc, String name, String roomType, int dayIn,
                                double total, String paymentMethod, String customerType)
     {
-        if (salesCount >= sales.length) return false;
+        makeRoomForOneMoreSale();
 
         sales[salesCount] = new Sale(noIc, name, roomType, dayIn, total, paymentMethod, customerType);
         salesCount++;
         return true;
     }
 
+    /**
+     * A full array must not throw a sale away: that would lose money from the
+     * report without telling anyone. Double the array instead.
+     */
+    private void makeRoomForOneMoreSale()
+    {
+        if (salesCount < sales.length) return;
+
+        Sale[] bigger = new Sale[sales.length * 2];
+        for (int i = 0; i < sales.length; i++)
+        {
+            bigger[i] = sales[i];
+        }
+        sales = bigger;
+    }
+
     // Keep the money side of the booking before the customer object is dropped.
     private void recordSale(Customer customer, double total, String paymentMethod)
     {
-        if (salesCount >= sales.length) return;
+        makeRoomForOneMoreSale();
 
         sales[salesCount] = new Sale(customer.getNoIc(), customer.getName(),
             customer.getRoom().getType(), customer.getDayIn(), total, paymentMethod,

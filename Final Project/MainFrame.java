@@ -29,7 +29,7 @@ public class MainFrame extends JFrame
         String loadMessage = data.load(hotel);
 
         homePanel     = new HomePanel(hotel);
-        checkOutPanel = new CheckOutPanel(hotel);
+        checkOutPanel = new CheckOutPanel(hotel, this);
         adminPanel    = new AdminPanel(hotel, this);
         summaryPanel  = new SummaryPanel(hotel);
         checkInPanel  = new CheckInPanel(hotel, this);
@@ -45,6 +45,15 @@ public class MainFrame extends JFrame
         setJMenuBar(buildMenu());
         add(tabs, BorderLayout.CENTER);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+
+        // closing the window must not throw away the day's bookings and sales
+        addWindowListener(new java.awt.event.WindowAdapter()
+        {
+            public void windowClosing(java.awt.event.WindowEvent e)
+            {
+                saveQuietly();
+            }
+        });
         setSize(1120, 740);
         setLocationRelativeTo(null);
         refreshAll();
@@ -100,6 +109,22 @@ public class MainFrame extends JFrame
         bar.add(help);
 
         return bar;
+    }
+
+    /**
+     * Saves without asking, and without a dialog. Called after every change that
+     * touches the data (check in, check out, price edit) and when the window
+     * closes, so nothing is ever left only in memory.
+     */
+    public void saveQuietly()
+    {
+        boolean ok = data.save(hotel);
+
+        homePanel.showFileStatus(ok
+            ? "Auto-saved " + hotel.getCustomerCount() + " booking(s) and "
+              + hotel.getSalesCount() + " sale(s) to " + DataManager.BOOKING_FILE
+              + " / " + DataManager.SALES_FILE
+            : "AUTO-SAVE FAILED - the data is only in memory. Check the project folder is writable.");
     }
 
     /** File -> Save data: writes the three text files. */

@@ -1,8 +1,16 @@
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.FileReader;
+import java.io.FileOutputStream;
 import java.io.FileWriter;
+import java.io.OutputStreamWriter;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 
 /**
  * Reads and writes the hotel data as plain text files (port of the old
@@ -73,34 +81,26 @@ public class DataManager
 
     private boolean saveBookings(Hotel hotel)
     {
-        try (BufferedWriter out = new BufferedWriter(new FileWriter(BOOKING_FILE)))
-        {
-            out.write(BOOKING_HEADER);
-            out.newLine();
+        ArrayList<String> rows = new ArrayList<String>();
+        rows.add(BOOKING_HEADER);
 
-            Customer[] customers = hotel.getCustomers();
-            for (int i = 0; i < hotel.getCustomerCount(); i++)
-            {
-                Customer c = customers[i];
-                Room room = c.getRoom();
-
-                // floor and room are written 1-based, like the C++ version
-                out.write((room.getFloor() + 1) + ","
-                        + (room.getRoomNo() + 1) + ","
-                        + c.getNoIc() + ","
-                        + c.getName() + ","
-                        + c.getDayIn() + ","
-                        + String.format("%.2f", c.calcTotal()) + ","
-                        + room.getType() + ",,"
-                        + c.getCustomerType());
-                out.newLine();
-            }
-            return true;
-        }
-        catch (IOException ex)
+        Customer[] customers = hotel.getCustomers();
+        for (int i = 0; i < hotel.getCustomerCount(); i++)
         {
-            return false;
+            Customer c = customers[i];
+            Room room = c.getRoom();
+
+            // floor and room are written 1-based, like the C++ version
+            rows.add((room.getFloor() + 1) + ","
+                   + (room.getRoomNo() + 1) + ","
+                   + quote(c.getNoIc()) + ","
+                   + quote(c.getName()) + ","
+                   + c.getDayIn() + ","
+                   + String.format("%.2f", c.calcTotal()) + ","
+                   + quote(room.getType()) + ",,"
+                   + quote(c.getCustomerType()));
         }
+        return writeAtomically(BOOKING_FILE, rows.toArray(new String[rows.size()]));
     }
 
     /** Returns how many bookings were restored (rows that failed are skipped). */
@@ -115,7 +115,7 @@ public class DataManager
 
             while ((line = in.readLine()) != null)
             {
-                String[] f = line.split(",", -1);
+                String[] f = splitLine(line);
                 if (f.length < 7) continue;       // blank or broken row
 
                 int floor = toInt(f[0], 0) - 1;
@@ -142,30 +142,22 @@ public class DataManager
 
     private boolean saveSales(Hotel hotel)
     {
-        try (BufferedWriter out = new BufferedWriter(new FileWriter(SALES_FILE)))
-        {
-            out.write(SALES_HEADER);
-            out.newLine();
+        ArrayList<String> rows = new ArrayList<String>();
+        rows.add(SALES_HEADER);
 
-            Sale[] sales = hotel.getSales();
-            for (int i = 0; i < hotel.getSalesCount(); i++)
-            {
-                Sale s = sales[i];
-                out.write(s.getNoIc() + ","
-                        + s.getName() + ","
-                        + s.getRoomType() + ","
-                        + s.getDayIn() + ","
-                        + String.format("%.2f", s.getTotal()) + ","
-                        + s.getPaymentMethod() + ","
-                        + s.getCustomerType());
-                out.newLine();
-            }
-            return true;
-        }
-        catch (IOException ex)
+        Sale[] sales = hotel.getSales();
+        for (int i = 0; i < hotel.getSalesCount(); i++)
         {
-            return false;
+            Sale sale = sales[i];
+            rows.add(quote(sale.getNoIc()) + ","
+                   + quote(sale.getName()) + ","
+                   + quote(sale.getRoomType()) + ","
+                   + sale.getDayIn() + ","
+                   + String.format("%.2f", sale.getTotal()) + ","
+                   + quote(sale.getPaymentMethod()) + ","
+                   + quote(sale.getCustomerType()));
         }
+        return writeAtomically(SALES_FILE, rows.toArray(new String[rows.size()]));
     }
 
     private int loadSales(Hotel hotel)
@@ -179,7 +171,7 @@ public class DataManager
 
             while ((line = in.readLine()) != null)
             {
-                String[] f = line.split(",", -1);
+                String[] f = splitLine(line);
                 if (f.length < 6) continue;
 
                 String ic = f[0].trim();
@@ -204,23 +196,15 @@ public class DataManager
 
     private boolean savePrices(Hotel hotel)
     {
-        try (BufferedWriter out = new BufferedWriter(new FileWriter(PRICE_FILE)))
-        {
-            out.write(PRICE_HEADER);
-            out.newLine();
+        ArrayList<String> rows = new ArrayList<String>();
+        rows.add(PRICE_HEADER);
 
-            String[] types = hotel.getRoomTypes();
-            for (int i = 0; i < types.length; i++)
-            {
-                out.write(types[i] + "," + String.format("%.2f", hotel.priceOf(types[i])));
-                out.newLine();
-            }
-            return true;
-        }
-        catch (IOException ex)
+        String[] types = hotel.getRoomTypes();
+        for (int i = 0; i < types.length; i++)
         {
-            return false;
+            rows.add(quote(types[i]) + "," + String.format("%.2f", hotel.priceOf(types[i])));
         }
+        return writeAtomically(PRICE_FILE, rows.toArray(new String[rows.size()]));
     }
 
     private int loadPrices(Hotel hotel)
@@ -234,7 +218,7 @@ public class DataManager
 
             while ((line = in.readLine()) != null)
             {
-                String[] f = line.split(",", -1);
+                String[] f = splitLine(line);
                 if (f.length < 2) continue;
 
                 double price = toDouble(f[1]);
@@ -250,6 +234,119 @@ public class DataManager
             return loaded;
         }
         return loaded;
+    }
+
+    // ---------- writing safely ----------
+
+    /**
+     * Writes the whole file to a temporary file first, then swaps it in.
+     *
+     * FileWriter on its own TRUNCATES the real file as soon as it opens it, so a
+     * crash or a full disk in the middle of a save leaves a half-written file and
+     * the old data is already gone. Writing to .tmp and renaming means a file is
+     * either the old one or the new one, never half of each.
+     */
+    private boolean writeAtomically(String fileName, String[] lines)
+    {
+        Path target = Paths.get(fileName);
+        Path temp = Paths.get(fileName + ".tmp");
+
+        try (FileOutputStream file = new FileOutputStream(temp.toFile());
+             BufferedWriter out = new BufferedWriter(new OutputStreamWriter(file)))
+        {
+            for (int i = 0; i < lines.length; i++)
+            {
+                out.write(lines[i]);
+                out.newLine();
+            }
+            out.flush();
+            file.getChannel().force(true);       // make sure it is really on disk
+        }
+        catch (IOException ex)
+        {
+            return false;
+        }
+
+        try
+        {
+            try
+            {
+                Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE);
+            }
+            catch (AtomicMoveNotSupportedException ex)
+            {
+                Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+            return true;
+        }
+        catch (IOException ex)
+        {
+            return false;
+        }
+    }
+
+    /**
+     * CSV has no way to protect a comma inside a value, so a name like
+     * "Aqwa, Jr." would shift every column after it. Quote such values and
+     * unquote them on the way back in.
+     */
+    static String quote(String value)
+    {
+        if (value == null) return "";
+
+        if (value.indexOf(',') < 0 && value.indexOf('"') < 0)
+        {
+            return value;
+        }
+        return "\"" + value.replace("\"", "\"\"") + "\"";
+    }
+
+    /** Splits one CSV line, honouring quoted values that contain commas. */
+    static String[] splitLine(String line)
+    {
+        ArrayList<String> parts = new ArrayList<String>();
+        StringBuilder field = new StringBuilder();
+        boolean quoted = false;
+
+        for (int i = 0; i < line.length(); i++)
+        {
+            char c = line.charAt(i);
+
+            if (quoted)
+            {
+                if (c == '"' && i + 1 < line.length() && line.charAt(i + 1) == '"')
+                {
+                    field.append('"');
+                    i++;                       // escaped quote
+                }
+                else if (c == '"')
+                {
+                    quoted = false;
+                }
+                else
+                {
+                    field.append(c);
+                }
+            }
+            else if (c == '"')
+            {
+                quoted = true;
+            }
+            else if (c == ',')
+            {
+                parts.add(field.toString());
+                field.setLength(0);
+            }
+            else
+            {
+                field.append(c);
+            }
+        }
+        parts.add(field.toString());
+
+        // a trailing comma means one empty last field, and the loop already kept it
+        return parts.toArray(new String[parts.size()]);
     }
 
     // ---------- small helpers ----------

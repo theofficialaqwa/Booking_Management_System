@@ -18,6 +18,7 @@ import java.io.File;
 public class CheckOutPanel extends JPanel
 {
     private Hotel hotel;
+    private MainFrame main;
 
     private JTextField icField;
     private JLabel lookupLabel;
@@ -32,9 +33,10 @@ public class CheckOutPanel extends JPanel
     /** The guest whose receipt is on screen, or null when nobody is loaded. */
     private Customer current;
 
-    public CheckOutPanel(Hotel hotel)
+    public CheckOutPanel(Hotel hotel, MainFrame main)
     {
         this.hotel = hotel;
+        this.main = main;
 
         setLayout(new BorderLayout(12, 12));
         setBorder(new EmptyBorder(12, 12, 12, 12));
@@ -305,6 +307,9 @@ public class CheckOutPanel extends JPanel
 
         info("Paid by " + paymentMethod() + ": RM" + String.format("%.2f", total)
             + " - " + customer.getName() + " has checked out.");
+
+        // the sale is money: it goes to disk now, not when someone remembers
+        if (main != null) main.saveQuietly();
     }
 
     private void printReceipt()

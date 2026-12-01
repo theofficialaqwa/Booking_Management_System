@@ -49,7 +49,9 @@ The window has five tabs.
                     "Room type" filter narrows the whole report to one type, and
                     "Save report as PDF" writes what is on screen to a file.
 
-File menu:
+Saving happens by itself: every check-in, checkout and price change writes the
+three text files immediately, and closing the window saves once more. The File
+menu can still be used by hand:
   Save data         writes the three text files described below.
   Load data         replaces what is on screen with the saved files.
   Exit
@@ -94,6 +96,14 @@ gives RM216 for a member and RM240 for a walk-in on the same room. Hotel keeps
 them in one Customer[] array and never checks which one it has; the JVM decides
 at run time. The check-in form's price estimate goes through the same method, so
 the estimate and the real booking can never disagree.
+
+HOW THE FILES ARE WRITTEN:
+Each file is written to name.csv.tmp first and then renamed over the real file.
+FileWriter alone empties the real file the moment it opens it, so a crash halfway
+through a save would leave a half-written file with the old data already gone.
+With the rename, a file is either the old version or the new one, never half of
+each. Values containing a comma are quoted, so a name like "Aqwa, Jr." cannot
+shift the columns after it.
 
 PRINTING AND PDF:
 There is no print dialog, because the machine at the presentation may not have a

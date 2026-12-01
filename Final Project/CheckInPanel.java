@@ -331,6 +331,7 @@ public class CheckInPanel extends JPanel
 
         resetForm();
         main.refreshAll();
+        main.saveQuietly();          // a booking on screen but not on disk is not a booking
         main.showReceiptFor(noIc);
     }
 
