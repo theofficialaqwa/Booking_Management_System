@@ -1,81 +1,134 @@
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.*;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
- * The main window of the booking system.
- * Holds the tabbed pane (Home, Check In, Checkout, Admin, Summary) and the menu bar.
+ * The main window - a flow of screens instead of a row of tabs.
+ *
+ * Phase 1: the deck, the navigation and the home screen. Screens 2-9 are
+ * placeholders that say what they will become; each later phase replaces one.
+ *
+ * The model (Hotel, Room, Customer) and DataManager are untouched.
  *
  * @author Group CSC435
- * @version 1.0
+ * @version 2.0
  */
 public class MainFrame extends JFrame
 {
-    private Hotel hotel;
-    private DataManager data;
-    private JTabbedPane tabs;
-    private HomePanel homePanel;
-    private CheckInPanel checkInPanel;
-    private CheckOutPanel checkOutPanel;
-    private AdminPanel adminPanel;
-    private SummaryPanel summaryPanel;
+    public static final String HOME = "home";
+    public static final String AVAIL = "availability";
+    public static final String REGISTER = "register";
+    public static final String CHECKOUT = "checkout";
+    public static final String ADMIN = "admin";
+
+    private final Hotel hotel;
+    private final DataManager data;
+    private final CardLayout cards;
+    private final JPanel deck;
+    private final Map<String, Screen> screens;
 
     public MainFrame()
     {
-        setTitle("Transylvania's Hotel - Booking Management System");
+        super("Transylvania's Hotel - Booking Management System");
+
         hotel = new Hotel();
         data = new DataManager();
 
-        // load before the panels are built, so they open with the saved data
         String loadMessage = data.load(hotel);
+        cards = new CardLayout();
+        deck = new JPanel(cards);
+        screens = new LinkedHashMap<String, Screen>();
 
-        homePanel     = new HomePanel(hotel);
-        checkOutPanel = new CheckOutPanel(hotel, this);
-        adminPanel    = new AdminPanel(hotel, this);
-        summaryPanel  = new SummaryPanel(hotel);
-        checkInPanel  = new CheckInPanel(hotel, this);
+        addScreen(HOME, new HomeScreen(this));
+        addScreen(AVAIL, new PlaceholderScreen(this, "ROOM AVAILABILITY", HOME,
+            "phase 2 - floor plan, green empty / red full"));
+        addScreen(REGISTER, new PlaceholderScreen(this, "REGISTRATION", HOME,
+            "phase 3 - guest form, room type, member discount"));
+        addScreen(CHECKOUT, new PlaceholderScreen(this, "CHECK-OUT", HOME,
+            "phase 4 - look up by identity card, receipt, cash or card"));
+        addScreen(ADMIN, new PlaceholderScreen(this, "ADMIN PAGE", HOME,
+            "phase 5 - password, menu, room data"));
 
-        tabs = new JTabbedPane();
-        tabs.addTab("Home", homePanel);
-        tabs.addTab("Check In", checkInPanel);
-        tabs.addTab("Checkout", checkOutPanel);
-        tabs.addTab("Admin (CRUD)", adminPanel);
-        tabs.addTab("Summary", summaryPanel);
-        tabs.addChangeListener(e -> refreshAll());
-
+        setContentPane(deck);
         setJMenuBar(buildMenu());
-        add(tabs, BorderLayout.CENTER);
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-
-        // closing the window must not throw away the day's bookings and sales
-        addWindowListener(new java.awt.event.WindowAdapter()
+        setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
+        addWindowListener(new WindowAdapter()
         {
-            public void windowClosing(java.awt.event.WindowEvent e)
+            @Override
+            public void windowClosing(WindowEvent e)
             {
-                saveQuietly();
+                save();
+                dispose();
             }
         });
-        setSize(1120, 740);
+
+        setSize(1240, 800);
+        setMinimumSize(new Dimension(1040, 700));
         setLocationRelativeTo(null);
-        refreshAll();
-        homePanel.showFileStatus(loadMessage);
+
+        System.out.println(loadMessage);
+        go(HOME);
     }
 
-    /** Every panel redraws itself from the hotel data. */
+    // ---------- navigation ----------
+
+    private void addScreen(String key, Screen screen)
+    {
+        screens.put(key, screen);
+        deck.add(screen, key);
+    }
+
+    /** Shows a screen and lets it refresh itself. */
+    public void go(String key)
+    {
+        Screen screen = screens.get(key);
+        if (screen == null) return;
+
+        cards.show(deck, key);
+        screen.onShow();
+    }
+
+    /** The screen currently on top. */
+    private Screen current()
+    {
+        for (Screen screen : screens.values())
+        {
+            if (screen.isVisible()) return screen;
+        }
+        return null;
+    }
+
+    /** Still called by the old tabbed panels; refreshes what is on screen. */
     public void refreshAll()
     {
-        homePanel.refresh();
-        checkInPanel.refresh();
-        checkOutPanel.refresh();
-        adminPanel.refresh();
-        summaryPanel.refresh();
+        Screen screen = current();
+        if (screen != null) screen.onShow();
     }
 
-    /** Used by the check-in form: show the new booking's receipt right away. */
-    public void showReceiptFor(String noIc)
+    /** Called by every screen that changes the data. */
+    public void save()
     {
-        checkOutPanel.selectCustomer(noIc);
-        tabs.setSelectedComponent(checkOutPanel);
+        data.save(hotel);
     }
+
+    /**
+     * Save without a dialog, for the old tabbed panels that call it after a
+     * booking. Kept while they are still in the tree; they go away in a later
+     * phase, and so does this method.
+     */
+    public void saveQuietly()
+    {
+        data.save(hotel);
+    }
+
+    public Hotel getHotel()
+    {
+        return hotel;
+    }
+
+    // ---------- menu ----------
 
     private JMenuBar buildMenu()
     {
@@ -83,104 +136,39 @@ public class MainFrame extends JFrame
 
         JMenu file = new JMenu("File");
 
-        JMenuItem save = new JMenuItem("Save data");
-        save.addActionListener(e -> saveData());
-        file.add(save);
+        JMenuItem saveNow = new JMenuItem("Save now");
+        saveNow.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_S,
+            Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx()));
+        saveNow.addActionListener(e -> {
+            save();
+            JOptionPane.showMessageDialog(this, "Saved to hotel_database.csv.",
+                "Hotel booking", JOptionPane.INFORMATION_MESSAGE);
+        });
 
-        JMenuItem load = new JMenuItem("Load data");
-        load.addActionListener(e -> loadData());
-        file.add(load);
+        JMenuItem exit = new JMenuItem("Save and exit");
+        exit.addActionListener(e -> { save(); dispose(); });
 
+        file.add(saveNow);
         file.addSeparator();
-
-        JMenuItem exit = new JMenuItem("Exit");
-        exit.addActionListener(e -> System.exit(0));
         file.add(exit);
-        bar.add(file);
 
         JMenu help = new JMenu("Help");
         JMenuItem about = new JMenuItem("About");
         about.addActionListener(e -> JOptionPane.showMessageDialog(this,
             "Transylvania's Hotel - Booking Management System\n"
-          + "CSC435 Object-Oriented Programming\n\n"
-          + "Java Swing version of our CSC099 console project.",
-            "About", JOptionPane.INFORMATION_MESSAGE));
+            + "CSC435 group project\n\nPhase 1: navigation + home screen.",
+            "Hotel booking", JOptionPane.INFORMATION_MESSAGE));
         help.add(about);
-        bar.add(help);
 
+        bar.add(file);
+        bar.add(help);
         return bar;
     }
 
-    /**
-     * Saves without asking, and without a dialog. Called after every change that
-     * touches the data (check in, check out, price edit) and when the window
-     * closes, so nothing is ever left only in memory.
-     */
-    public void saveQuietly()
-    {
-        boolean ok = data.save(hotel);
-
-        homePanel.showFileStatus(ok
-            ? "Auto-saved " + hotel.getCustomerCount() + " booking(s) and "
-              + hotel.getSalesCount() + " sale(s) to " + DataManager.BOOKING_FILE
-              + " / " + DataManager.SALES_FILE
-            : "AUTO-SAVE FAILED - the data is only in memory. Check the project folder is writable.");
-    }
-
-    /** File -> Save data: writes the three text files. */
-    private void saveData()
-    {
-        boolean ok = data.save(hotel);
-
-        String message;
-        if (ok)
-        {
-            message = "Saved " + hotel.getCustomerCount() + " booking(s), "
-                    + hotel.getSalesCount() + " completed sale(s) and "
-                    + hotel.getRoomTypes().length + " room rate(s) to "
-                    + DataManager.BOOKING_FILE + ", " + DataManager.SALES_FILE
-                    + " and " + DataManager.PRICE_FILE + ".";
-        }
-        else
-        {
-            message = "Save failed - check that the project folder is writable.";
-        }
-
-        homePanel.showFileStatus(message);
-        JOptionPane.showMessageDialog(this, message,
-            ok ? "Data saved" : "Save failed",
-            ok ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.ERROR_MESSAGE);
-    }
-
-    /** File -> Load data: replaces what is on screen with what is in the files. */
-    private void loadData()
-    {
-        int answer = JOptionPane.showConfirmDialog(this,
-            "Load the saved files? Anything not saved will be replaced.",
-            "Load data", JOptionPane.YES_NO_OPTION);
-
-        if (answer != JOptionPane.YES_OPTION) return;
-
-        hotel.reset();                 // start clean, or rows would be duplicated
-        String message = data.load(hotel);
-
-        refreshAll();
-        homePanel.showFileStatus(message);
-        JOptionPane.showMessageDialog(this, message, "Data loaded",
-            JOptionPane.INFORMATION_MESSAGE);
-    }
+    // ---------- start ----------
 
     public static void main(String[] args)
     {
-        try
-        {
-            UIManager.setLookAndFeel("javax.swing.plaf.nimbus.NimbusLookAndFeel");
-        }
-        catch (Exception ex)
-        {
-            // keep the default look and feel
-        }
-
         SwingUtilities.invokeLater(new Runnable()
         {
             public void run()
