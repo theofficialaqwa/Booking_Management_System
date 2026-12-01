@@ -19,6 +19,7 @@ public abstract class Screen extends JPanel
     protected static final Font SMALL = new Font("SansSerif", Font.PLAIN, 12);
     protected static final Font MONO = new Font(Font.MONOSPACED, Font.PLAIN, 13);
 
+    // not Integer.MAX_VALUE: that overflows BoxLayout's cross-axis maths
     protected static final int WIDE = 4096;
 
     protected final MainFrame app;
@@ -103,6 +104,7 @@ public abstract class Screen extends JPanel
         box.setOpaque(false);
         box.setAlignmentX(Component.LEFT_ALIGNMENT);
 
+        // without this BoxLayout stretches a one-line field down the column
         box.setMaximumSize(new Dimension(WIDE, 60));
 
         JLabel text = new JLabel(label);
