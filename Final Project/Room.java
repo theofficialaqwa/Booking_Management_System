@@ -54,9 +54,5 @@ public class Room
         booked = false;
     }
 
-    public String toString()
-    {
-        return "Floor: " + (floor + 1) + "\nRoom: " + (roomNo + 1) + " (" + type + ")" + "\nRM" + String.format("%.2f",price);
-    }
 
 }

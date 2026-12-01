@@ -72,15 +72,4 @@ public abstract class Customer
         return subtotal() - discount();
     }
 
-    public String toString()
-    {
-        return "IC Number: " + noIc
-             + "\nName: " + name
-             + "\nCustomer type: " + getCustomerType()
-             + "\nRoom: " + room
-             + "\nDays: " + dayIn
-             + "\nSubtotal: RM" + String.format("%.2f", subtotal())
-             + "\nDiscount: RM" + String.format("%.2f", discount())
-             + "\nTotal: RM" + String.format("%.2f", calcTotal());
-    }
 }
