@@ -134,13 +134,34 @@ public class SummaryPanel extends JPanel
         double liveTotal = liveTotal(type);
         double collected = completedTotal(type);
 
+        Sale[] allSales = combinedSales(type);
+        int memberSales = 0;
+        int nonMemberSales = 0;
+        double memberTotal = 0;
+        double nonMemberTotal = 0;
+
+        for (int i = 0; i < allSales.length; i++)
+        {
+            if (allSales[i].getCustomerType().equals("Member"))
+            {
+                memberSales++;
+                memberTotal = memberTotal + allSales[i].getTotal();
+            }
+            else
+            {
+                nonMemberSales++;
+                nonMemberTotal = nonMemberTotal + allSales[i].getTotal();
+            }
+        }
+
         text = text + String.format("%-22s %d\n", "Customers checked in", live);
         text = text + String.format("%-22s RM%.2f\n", "Current bookings", liveTotal);
         text = text + String.format("%-22s %d\n", "Completed bookings", completed);
         text = text + String.format("%-22s RM%.2f\n", "Collected", collected);
         text = text + String.format("%-22s RM%.2f\n", "Total sales", liveTotal + collected);
+        text = text + String.format("%-22s %d sale(s)  RM%.2f\n", "Members (10% off)", memberSales, memberTotal);
+        text = text + String.format("%-22s %d sale(s)  RM%.2f\n", "Non-members", nonMemberSales, nonMemberTotal);
 
-        Sale[] allSales = combinedSales(type);
         Sale highest = null;
         Sale lowest = null;
         double grandTotal = 0;

@@ -206,11 +206,22 @@ public class CheckOutPanel extends JPanel
         text = text + line;
         text = text + "Customer name  : " + customer.getName() + "\n";
         text = text + "IC number      : " + customer.getNoIc() + "\n";
+        text = text + "Customer type  : " + customer.getCustomerType() + "\n";
         text = text + "Floor / room   : " + (room.getFloor() + 1) + " / " + (room.getRoomNo() + 1) + "\n";
         text = text + "Room type      : " + room.getType() + "\n";
         text = text + "Price / night  : RM" + String.format("%.2f", room.getPrice()) + "\n";
         text = text + "Duration       : " + customer.getDayIn() + " night(s)\n";
         text = text + line;
+        text = text + "Subtotal       : RM" + String.format("%.2f", customer.subtotal()) + "\n";
+
+        // a member pays less than the subtotal - show the difference, or the
+        // receipt looks like it cannot add up
+        if (customer.discount() > 0.001)
+        {
+            text = text + "Discount " + Math.round(customer.discountRate() * 100) + "%   : -RM"
+                 + String.format("%.2f", customer.discount()) + "\n";
+        }
+
         text = text + "TOTAL          : RM" + String.format("%.2f", customer.calcTotal()) + "\n";
         text = text + "Payment method : " + method + "\n";
         text = text + line;

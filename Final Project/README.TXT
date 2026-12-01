@@ -32,9 +32,10 @@ The window has five tabs.
   Home              the hotel information, room grid and occupancy counters.
                     Green = free, red = booked. Hover a room to see its type,
                     rate and floor.
-  Check In          type the IC number, name, room type and number of nights.
-                    The form validates the input and shows the total price
-                    before the booking is made.
+  Check In          type the IC number, name, room type and number of nights,
+                    then choose Member (10% off) or Non-member. The form
+                    validates the input and shows the subtotal, the discount and
+                    the payable total before the booking is made.
   Checkout          pick a guest from the list. The receipt is itemised and the
                     room is freed. Completed sales are kept, so the report does
                     not forget them.
@@ -58,7 +59,10 @@ CLASSES:
   SummaryPanel      module 5 - occupancy and sales report
   Hotel             the model: arrays of Room, Customer and Sale
   Room              floor, room number, type, price, booked flag
-  Customer          IC number, name, room, nights, calcTotal()
+  Customer          (abstract) IC number, name, room, nights, subtotal(),
+                    discount(), calcTotal()
+  Member            extends Customer - 10% discount
+  NonMember         extends Customer - no discount
   Sale              one completed booking, with the amount frozen at checkout
   jframe            the small pop-up window used for messages
   DataManager       reading and writing the text files
@@ -67,13 +71,24 @@ DATA FILES (written in this folder):
   hotel_database.csv   the guests who are staying now. The header and column
                        order are the same as the C++ console version, so the
                        old file loads without any conversion.
-  sales_history.csv    the guests who have already checked out.
+  sales_history.csv    the guests who have already checked out, including
+                       whether each one was a Member or a Non-member.
   hotel_prices.csv     the room rates, so a price edited in the Admin tab is
                        still there after the program restarts.
 
 If the files are missing the program simply starts with an empty hotel; the
 first "Save data" creates them. Loading order is prices, then bookings, then
 sales, because Customer.calcTotal() is price x nights.
+
+INHERITANCE AND POLYMORPHISM:
+Customer is an abstract class holding everything both kinds of guest share.
+Member and NonMember extend it and add no fields at all - they only answer two
+questions: discountRate() and getCustomerType(). calcTotal() is written once in
+Customer as subtotal - discount, and it calls discountRate(), so the same call
+gives RM216 for a member and RM240 for a walk-in on the same room. Hotel keeps
+them in one Customer[] array and never checks which one it has; the JVM decides
+at run time. The check-in form's price estimate goes through the same method, so
+the estimate and the real booking can never disagree.
 
 WHY THE SALES FILE EXISTS:
 checkout frees the room and removes the customer from the active list. If the

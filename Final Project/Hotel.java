@@ -94,8 +94,14 @@ public class Hotel
         return rooms[floor * 12 + roomNo];
     }
 
-    // Checkin
+    // Checkin - a walk-in, no membership discount.
     public boolean checkIn(String noIc, String name, int dayIn, String type)
+    {
+        return checkIn(noIc, name, dayIn, type, false);
+    }
+
+    // Checkin - member decides which Customer subclass is created.
+    public boolean checkIn(String noIc, String name, int dayIn, String type, boolean member)
     {
         if (customerCount >= customers.length) return false;
 
@@ -103,9 +109,32 @@ public class Hotel
         if (room == null) return false;
 
         room.book();
-        customers[customerCount] = new Customer(noIc,name,room,dayIn);
+        customers[customerCount] = createCustomer(noIc, name, room, dayIn, member);
         customerCount++;
         return true;
+    }
+
+    // THE polymorphism: one line, two possible classes. Hotel stores Customer,
+    // so every later calcTotal() resolves to Member or NonMember at runtime.
+    private Customer createCustomer(String noIc, String name, Room room, int dayIn, boolean member)
+    {
+        if (member) return new Member(noIc, name, room, dayIn);
+        return new NonMember(noIc, name, room, dayIn);
+    }
+
+    // What the guest would pay - used by the check-in form's price estimate, so
+    // the estimate and the real booking go through the same calcTotal().
+    public double estimateTotal(String type, int dayIn, boolean member)
+    {
+        Room room = findAvailableRoom(type);
+
+        if (room == null)
+        {
+            // no room of that type is free: use a stand-in at the same rate
+            room = new Room(0, 0, type, priceOf(type));
+        }
+        Customer preview = createCustomer("", "", room, dayIn, member);
+        return preview.calcTotal();
     }
 
     // Checkout
@@ -136,7 +165,7 @@ public class Hotel
 
     // Used by DataManager when a saved file is loaded: the room is already
     // known from the file, so we do not search for the first free one.
-    public boolean restoreBooking(String noIc, String name, int dayIn, int floor, int roomNo)
+    public boolean restoreBooking(String noIc, String name, int dayIn, int floor, int roomNo, boolean member)
     {
         if (customerCount >= customers.length) return false;
         if (floor < 0 || floor > 2 || roomNo < 0 || roomNo > 11) return false;
@@ -145,18 +174,24 @@ public class Hotel
         if (room == null || !room.isAvailable()) return false;
 
         room.book();
-        customers[customerCount] = new Customer(noIc, name, room, dayIn);
+        customers[customerCount] = createCustomer(noIc, name, room, dayIn, member);
         customerCount++;
         return true;
     }
 
+    // Older files have no customer-type column: a guest is then a Non-member.
+    public boolean restoreBooking(String noIc, String name, int dayIn, int floor, int roomNo)
+    {
+        return restoreBooking(noIc, name, dayIn, floor, roomNo, false);
+    }
+
     // Used by DataManager: a completed sale read back from the file.
     public boolean restoreSale(String noIc, String name, String roomType, int dayIn,
-                               double total, String paymentMethod)
+                               double total, String paymentMethod, String customerType)
     {
         if (salesCount >= sales.length) return false;
 
-        sales[salesCount] = new Sale(noIc, name, roomType, dayIn, total, paymentMethod);
+        sales[salesCount] = new Sale(noIc, name, roomType, dayIn, total, paymentMethod, customerType);
         salesCount++;
         return true;
     }
@@ -167,7 +202,8 @@ public class Hotel
         if (salesCount >= sales.length) return;
 
         sales[salesCount] = new Sale(customer.getNoIc(), customer.getName(),
-            customer.getRoom().getType(), customer.getDayIn(), total, paymentMethod);
+            customer.getRoom().getType(), customer.getDayIn(), total, paymentMethod,
+            customer.getCustomerType());
         salesCount++;
     }
 
@@ -206,7 +242,8 @@ public class Hotel
         {
             Customer c = customers[i];
             all[salesCount + i] = new Sale(c.getNoIc(), c.getName(),
-                c.getRoom().getType(), c.getDayIn(), c.calcTotal(), "in house");
+                c.getRoom().getType(), c.getDayIn(), c.calcTotal(), "in house",
+                c.getCustomerType());
         }
         return all;
     }

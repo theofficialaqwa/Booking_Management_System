@@ -140,20 +140,21 @@ public class AdminPanel extends JPanel
         Customer[] customers = hotel.getCustomers();
         int count = hotel.getCustomerCount();
 
-        String header = String.format("%-14s %-18s %-12s %-16s %5s %10s\n",
-            "IC NUMBER", "NAME", "FLOOR/ROOM", "ROOM TYPE", "DAYS", "TOTAL");
+        String header = String.format("%-14s %-18s %-12s %-16s %5s %-12s %10s\n",
+            "IC NUMBER", "NAME", "FLOOR/ROOM", "ROOM TYPE", "DAYS", "TYPE", "TOTAL");
         String text = header;
         text = text + "------------------------------------------------------------------------------\n";
 
         for (int i = 0; i < count; i++)
         {
             Room room = customers[i].getRoom();
-            text = text + String.format("%-14s %-18s %-12s %-16s %5s %10s\n",
+            text = text + String.format("%-14s %-18s %-12s %-16s %5s %-12s %10s\n",
                 customers[i].getNoIc(),
                 customers[i].getName(),
                 (room.getFloor() + 1) + " / " + (room.getRoomNo() + 1),
                 room.getType(),
                 "" + customers[i].getDayIn(),
+                customers[i].getCustomerType(),
                 "RM" + String.format("%.2f", customers[i].calcTotal()));
         }
 

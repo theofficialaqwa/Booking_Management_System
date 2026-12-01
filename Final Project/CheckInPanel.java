@@ -22,6 +22,8 @@ public class CheckInPanel extends JPanel
     private JTextField icField;
     private JTextField daysField;
     private JCheckBox availableOnlyBox;
+    private JRadioButton memberRadio;
+    private JRadioButton nonMemberRadio;
     private JComboBox<String> floorBox;
     private ArrayList<JRadioButton> typeButtons;
     private ArrayList<String> typeNames;
@@ -65,6 +67,24 @@ public class CheckInPanel extends JPanel
         rows.add(icField);
         rows.add(new JLabel("Number of days"));
         rows.add(daysField);
+
+        // Member or Non-member decides which Customer subclass the hotel creates.
+        // Two JRadioButtons, so a guest is always exactly one of them.
+        memberRadio = new JRadioButton("Member (10% off)", true);
+        nonMemberRadio = new JRadioButton("Non-member", false);
+        memberRadio.addActionListener(e -> updateTotal());
+        nonMemberRadio.addActionListener(e -> updateTotal());
+
+        ButtonGroup guestGroup = new ButtonGroup();
+        guestGroup.add(memberRadio);
+        guestGroup.add(nonMemberRadio);
+
+        JPanel guestPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        guestPanel.add(memberRadio);
+        guestPanel.add(nonMemberRadio);
+
+        rows.add(new JLabel("Customer type"));
+        rows.add(guestPanel);
 
         // one radio button per room type - this is the JRadioButton requirement
         JPanel typeHolder = new JPanel(new BorderLayout());
@@ -219,11 +239,23 @@ public class CheckInPanel extends JPanel
         }
 
         int days = parseDays();
-        double total = hotel.priceOf(type) * days;
+        double subtotal = hotel.priceOf(type) * days;
 
-        totalLabel.setText("Selected: " + type
+        // Hotel builds a real Member or NonMember and calls calcTotal(), so the
+        // estimate uses the same method the booking will use.
+        double total = hotel.estimateTotal(type, days, memberRadio.isSelected());
+        double discount = subtotal - total;
+
+        String text = "Selected: " + type
             + "    Days: " + days
-            + "    Estimated total: RM" + String.format("%.2f", total));
+            + "    Subtotal: RM" + String.format("%.2f", subtotal);
+
+        if (discount > 0.001)
+        {
+            text = text + "    Member discount: -RM" + String.format("%.2f", discount);
+        }
+
+        totalLabel.setText(text + "    Payable: RM" + String.format("%.2f", total));
     }
 
     private int parseDays()
@@ -283,7 +315,7 @@ public class CheckInPanel extends JPanel
             return;
         }
 
-        boolean success = hotel.checkIn(noIc, name, days, type);
+        boolean success = hotel.checkIn(noIc, name, days, type, memberRadio.isSelected());
 
         if (!success)
         {
@@ -293,6 +325,7 @@ public class CheckInPanel extends JPanel
 
         Customer customer = hotel.findCustomer(noIc);
         message("Checked in: " + customer.getName()
+            + " (" + customer.getCustomerType() + ")"
             + " - Room " + (customer.getRoom().getRoomNo() + 1)
             + " - RM" + String.format("%.2f", customer.calcTotal()));
 
@@ -308,6 +341,7 @@ public class CheckInPanel extends JPanel
         daysField.setText("1");
         availableOnlyBox.setSelected(true);
         floorBox.setSelectedIndex(0);
+        memberRadio.setSelected(true);
         if (typeButtons.size() > 0)
         {
             typeButtons.get(0).setSelected(true);

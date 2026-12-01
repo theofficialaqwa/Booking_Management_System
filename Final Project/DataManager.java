@@ -28,10 +28,12 @@ public class DataManager
     public static final String SALES_FILE   = "sales_history.csv";
     public static final String PRICE_FILE   = "hotel_prices.csv";
 
+    // the customer-type column is APPENDED, so the old C++ file still loads:
+    // a row with no ninth column is read as a Non-member
     private static final String BOOKING_HEADER =
-        "floor,room,No.ic,Name,Duration,total price,package,feedback validation";
+        "floor,room,No.ic,Name,Duration,total price,package,feedback validation,customer type";
     private static final String SALES_HEADER =
-        "No.ic,Name,package,Duration,total price,payment method";
+        "No.ic,Name,package,Duration,total price,payment method,customer type";
     private static final String PRICE_HEADER = "package,price";
 
     // ---------- whole-hotel save / load ----------
@@ -89,7 +91,8 @@ public class DataManager
                         + c.getName() + ","
                         + c.getDayIn() + ","
                         + String.format("%.2f", c.calcTotal()) + ","
-                        + room.getType() + ",");
+                        + room.getType() + ",,"
+                        + c.getCustomerType());
                 out.newLine();
             }
             return true;
@@ -123,7 +126,9 @@ public class DataManager
 
                 if (ic.length() == 0 || nights <= 0) continue;
 
-                if (hotel.restoreBooking(ic, name, nights, floor, room)) loaded++;
+                boolean member = f.length > 8 && f[8].trim().equals("Member");
+
+                if (hotel.restoreBooking(ic, name, nights, floor, room, member)) loaded++;
             }
         }
         catch (IOException ex)
@@ -151,7 +156,8 @@ public class DataManager
                         + s.getRoomType() + ","
                         + s.getDayIn() + ","
                         + String.format("%.2f", s.getTotal()) + ","
-                        + s.getPaymentMethod());
+                        + s.getPaymentMethod() + ","
+                        + s.getCustomerType());
                 out.newLine();
             }
             return true;
@@ -179,8 +185,11 @@ public class DataManager
                 String ic = f[0].trim();
                 if (ic.length() == 0) continue;
 
+                String customerType = (f.length > 6) ? f[6].trim() : "Non-member";
+                if (customerType.length() == 0) customerType = "Non-member";
+
                 hotel.restoreSale(ic, f[1].trim(), f[2].trim(),
-                    toInt(f[3], 0), toDouble(f[4]), f[5].trim());
+                    toInt(f[3], 0), toDouble(f[4]), f[5].trim(), customerType);
                 loaded++;
             }
         }

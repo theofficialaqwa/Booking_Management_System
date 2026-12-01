@@ -16,8 +16,10 @@ public class Sale
     private int dayIn;
     private double total;
     private String paymentMethod;
+    private String customerType;
 
-    public Sale(String noIc, String name, String roomType, int dayIn, double total, String paymentMethod)
+    public Sale(String noIc, String name, String roomType, int dayIn, double total,
+                String paymentMethod, String customerType)
     {
         this.noIc = noIc;
         this.name = name;
@@ -25,6 +27,7 @@ public class Sale
         this.dayIn = dayIn;
         this.total = total;
         this.paymentMethod = paymentMethod;
+        this.customerType = customerType;
     }
 
     public String getNoIc()
@@ -57,9 +60,14 @@ public class Sale
         return paymentMethod;
     }
 
+    public String getCustomerType()
+    {
+        return customerType;
+    }
+
     public String toString()
     {
-        return String.format("%-14s %-16s %2d night(s)  RM%8.2f  %s",
-            name, roomType, dayIn, total, paymentMethod);
+        return String.format("%-14s %-16s %2d night(s)  RM%8.2f  %-10s %s",
+            name, roomType, dayIn, total, customerType, paymentMethod);
     }
 }
