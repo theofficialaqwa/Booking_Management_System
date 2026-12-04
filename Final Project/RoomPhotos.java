@@ -12,7 +12,7 @@ public class RoomPhotos
     // Photos
     public static String path(String type)
     {
-        return FOLDER + "/room_" + slug(type) + ".png";
+        return FOLDER + "/room_" + slug(type) + ".jng";
     }
 
     public static String slug(String type)
