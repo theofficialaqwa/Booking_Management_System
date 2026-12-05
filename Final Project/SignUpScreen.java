@@ -3,7 +3,6 @@ import java.awt.*;
 
 public class SignUpScreen extends Screen
 {
-
     private static final int MIN_PASSWORD = 8;
 
     private final JTextField icField = new JTextField();

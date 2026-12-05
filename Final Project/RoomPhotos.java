@@ -1,10 +1,10 @@
 import javax.imageio.ImageIO;
 import java.awt.Image;
 import java.io.File;
+import java.io.IOException;
 
 public class RoomPhotos
 {
-
     public static final String FOLDER = "images";
 
     private RoomPhotos() { }
@@ -53,7 +53,7 @@ public class RoomPhotos
         {
             return ImageIO.read(file);
         }
-        catch (Exception e)
+        catch (IOException e)
         {
             return null;
         }

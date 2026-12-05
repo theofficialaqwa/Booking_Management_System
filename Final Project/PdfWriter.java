@@ -2,13 +2,13 @@ import java.awt.Component;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import javax.swing.JFileChooser;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 public class PdfWriter
 {
-
     private static final double PAGE_WIDTH = 595;
     private static final double PAGE_HEIGHT = 842;
     private static final double MARGIN = 45;
@@ -96,12 +96,12 @@ public class PdfWriter
         int fontRegular = firstPageObject + pageCount * 2;
         int fontBold = fontRegular + 1;
 
-        String kids = "";
+        StringBuilder kids = new StringBuilder();
         for (int p = 0; p < pageCount; p++)
         {
             int pageObject = firstPageObject + p * 2;
-            if (p > 0) kids = kids + " ";
-            kids = kids + pageObject + " 0 R";
+            if (p > 0) kids.append(' ');
+            kids.append(pageObject).append(" 0 R");
         }
 
         objects.add("<< /Type /Catalog /Pages 2 0 R >>");
@@ -149,7 +149,7 @@ public class PdfWriter
            .append(") /Producer (Transylvania Hotel Booking System) >> >>\n");
         pdf.append("startxref\n").append(xrefOffset).append("\n%%EOF\n");
 
-        return pdf.toString().getBytes();
+        return pdf.toString().getBytes(StandardCharsets.ISO_8859_1);
     }
 
     private String pageContent(int page, int perPage, int pageCount)
@@ -211,12 +211,6 @@ public class PdfWriter
 
     private String pad(int value)
     {
-        String text = Integer.toString(value);
-
-        while (text.length() < 10)
-        {
-            text = "0" + text;
-        }
-        return text;
+        return String.format("%010d", value);
     }
 }

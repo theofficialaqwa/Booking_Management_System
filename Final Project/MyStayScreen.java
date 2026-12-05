@@ -183,15 +183,14 @@ public class MyStayScreen extends Screen
             + " recorded as " + method + ".</html>");
     }
 
-    @Override
     // Refresh
+    @Override
     public void onShow()
     {
         Account account = app.currentAccount();
 
         if (account == null)
         {
-
             app.go(MainFrame.SIGN_IN);
             return;
         }

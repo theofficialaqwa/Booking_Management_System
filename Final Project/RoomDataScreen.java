@@ -4,7 +4,6 @@ import java.awt.*;
 
 public class RoomDataScreen extends Screen
 {
-    private final ButtonGroup group = new ButtonGroup();
     private final JPanel typeList = new JPanel();
     private final JPanel pictureHolder = new JPanel(new BorderLayout());
     private final JTextArea description = new JTextArea();
@@ -155,8 +154,8 @@ public class RoomDataScreen extends Screen
             + " -> " + money(price) + "\n" + changed + " room(s) affected.");
     }
 
-    @Override
     // Refresh
+    @Override
     public void onShow()
     {
         if (!app.isAdminUnlocked())
@@ -171,7 +170,7 @@ public class RoomDataScreen extends Screen
     private void reloadTypes()
     {
         typeList.removeAll();
-        group.clearSelection();
+        ButtonGroup group = new ButtonGroup();
 
         String[] types = hotel().getRoomTypes();
         String keep = selectedType;
@@ -184,7 +183,7 @@ public class RoomDataScreen extends Screen
             option.setFont(BODY);
             option.setOpaque(false);
             option.setBorder(new EmptyBorder(8, 12, 8, 12));
-            option.addActionListener(e -> { display(type); });
+            option.addActionListener(e -> display(type));
 
             group.add(option);
             typeList.add(option);

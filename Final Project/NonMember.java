@@ -1,6 +1,5 @@
 public class NonMember extends Customer
 {
-
     public static final double DISCOUNT = 0.0;
 
     public NonMember(String noIc, String name, Room room, int dayIn)
@@ -8,11 +7,13 @@ public class NonMember extends Customer
         super(noIc, name, room, dayIn);
     }
 
+    @Override
     public double discountRate()
     {
         return DISCOUNT;
     }
 
+    @Override
     public String getCustomerType()
     {
         return "Non-member";

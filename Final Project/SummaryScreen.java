@@ -127,8 +127,8 @@ public class SummaryScreen extends Screen
         }
     }
 
-    @Override
     // Refresh
+    @Override
     public void onShow()
     {
         if (!app.isAdminUnlocked())

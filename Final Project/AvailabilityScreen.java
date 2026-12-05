@@ -221,8 +221,8 @@ public class AvailabilityScreen extends Screen
         app.openRegister(room.getType());
     }
 
-    @Override
     // Refresh
+    @Override
     public void onShow()
     {
         floorButtons[floor].setSelected(true);
@@ -251,7 +251,7 @@ public class AvailabilityScreen extends Screen
                 }
 
                 button.setText("<html><div style='text-align:center'>ROOM " + (roomNo + 1)
-                    + "<br><font size='2'>" + room.getType() + "</font></div></html>");
+                    + "<br><font size='2'>" + escape(room.getType()) + "</font></div></html>");
 
                 if (room.isAvailable())
                 {

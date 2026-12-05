@@ -14,7 +14,7 @@ public class Receipts
         String line = "--------------------------------------------------------------\n";
         String dash = "......................................................\n";
 
-        String text = "          TRANSLYVANIA'S HOTEL\n"
+        String text = "          TRANSYLVANIA'S HOTEL\n"
             + "     Jalan Bukit Nusantara, 40450 Shah Alam\n"
             + line
             + String.format("  %-16s %s\n", "Guest", customer.getName())

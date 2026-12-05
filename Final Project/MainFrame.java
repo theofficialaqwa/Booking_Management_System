@@ -56,7 +56,6 @@ public class MainFrame extends JFrame
         addScreen(MY_STAY, new MyStayScreen(this));
         addScreen(ADMIN_MENU, new AdminMenuScreen(this));
         addScreen(ROOM_DATA, new RoomDataScreen(this));
-
         addScreen(CUSTOMER_DATA, new CustomerDataScreen(this));
         addScreen(SUMMARY, new SummaryScreen(this));
 
@@ -100,15 +99,6 @@ public class MainFrame extends JFrame
     {
         registerScreen.prefill(type);
         go(REGISTER);
-    }
-
-    private Screen current()
-    {
-        for (Screen screen : screens.values())
-        {
-            if (screen.isVisible()) return screen;
-        }
-        return null;
     }
 
     // Save
@@ -170,7 +160,7 @@ public class MainFrame extends JFrame
             Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx()));
         saveNow.addActionListener(e -> {
             save();
-            JOptionPane.showMessageDialog(this, "Saved to hotel_database.csv.",
+            JOptionPane.showMessageDialog(this, "All hotel data and accounts saved.",
                 "Hotel booking", JOptionPane.INFORMATION_MESSAGE);
         });
 
@@ -185,7 +175,7 @@ public class MainFrame extends JFrame
         JMenuItem about = new JMenuItem("About");
         about.addActionListener(e -> JOptionPane.showMessageDialog(this,
             "Transylvania's Hotel - Booking Management System\n"
-            + "CSC435 group project\n\nPhase 1: navigation + home screen.",
+            + "CSC435 group project",
             "Hotel booking", JOptionPane.INFORMATION_MESSAGE));
         help.add(about);
 
@@ -197,12 +187,6 @@ public class MainFrame extends JFrame
     // Start
     public static void main(String[] args)
     {
-        SwingUtilities.invokeLater(new Runnable()
-        {
-            public void run()
-            {
-                new MainFrame().setVisible(true);
-            }
-        });
+        SwingUtilities.invokeLater(() -> new MainFrame().setVisible(true));
     }
 }

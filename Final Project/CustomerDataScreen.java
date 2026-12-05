@@ -200,14 +200,14 @@ public class CustomerDataScreen extends Screen
             + "----------------------------------------------\n"
             + "Floor       : " + (room.getFloor() + 1) + "\n"
             + "Room        : " + (room.getRoomNo() + 1) + "  (" + room.getType() + ")\n"
-            + "Rate        : RM" + String.format("%.2f", room.getPrice()) + " per night\n"
+            + "Rate        : " + money(room.getPrice()) + " per night\n"
             + "Days        : " + guest.getDayIn() + "\n"
             + "----------------------------------------------\n"
-            + "Subtotal    : RM" + String.format("%.2f", guest.subtotal()) + "\n"
+            + "Subtotal    : " + money(guest.subtotal()) + "\n"
             + (discount > 0
-                ? "Discount    : -RM" + String.format("%.2f", discount) + "\n"
+                ? "Discount    : -" + money(discount) + "\n"
                 : "")
-            + "TOTAL       : RM" + String.format("%.2f", guest.calcTotal()) + "\n");
+            + "TOTAL       : " + money(guest.calcTotal()) + "\n");
 
         stayArea.setCaretPosition(0);
     }
@@ -265,6 +265,7 @@ public class CustomerDataScreen extends Screen
         String newType = typeChoice.toString();
         String oldType = guest.getRoom().getType();
         int oldRoomNo = guest.getRoom().getRoomNo();
+        String moveNote = "";
 
         if (!newType.equals(oldType))
         {
@@ -283,8 +284,8 @@ public class CustomerDataScreen extends Screen
             target.book();
             guest.setRoom(target);
 
-            status.setText("Moved from room " + (oldRoomNo + 1) + " (" + oldType
-                + ") to room " + (target.getRoomNo() + 1) + " (" + newType + ").");
+            moveNote = " Moved from room " + (oldRoomNo + 1) + " (" + oldType
+                + ") to room " + (target.getRoomNo() + 1) + " (" + newType + ").";
         }
 
         guest.setNoIc(newIc);
@@ -297,12 +298,12 @@ public class CustomerDataScreen extends Screen
         searchField.setText(newIc);
 
         showStay(guest);
-        status.setText("Saved. " + guest.getName() + " now owes "
+        status.setText("Saved." + moveNote + " " + guest.getName() + " now owes "
             + money(guest.calcTotal()) + ".");
     }
 
-    @Override
     // Refresh
+    @Override
     public void onShow()
     {
         if (!app.isAdminUnlocked())

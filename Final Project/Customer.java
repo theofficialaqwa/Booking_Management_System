@@ -5,7 +5,7 @@ public abstract class Customer
     private Room room;
     private int dayIn;
 
-    public Customer(String noIc,String name,Room room,int dayIn)
+    public Customer(String noIc, String name, Room room, int dayIn)
     {
         this.noIc = noIc;
         this.name = name;
@@ -71,5 +71,4 @@ public abstract class Customer
     {
         return subtotal() - discount();
     }
-
 }

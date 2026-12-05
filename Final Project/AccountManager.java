@@ -1,4 +1,5 @@
 import java.io.BufferedReader;
+import java.io.File;
 import java.io.FileReader;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -109,7 +110,7 @@ public class AccountManager
 
     private ArrayList<String> readLines()
     {
-        java.io.File file = new java.io.File(FILE);
+        File file = new File(FILE);
 
         if (!file.isFile())
         {

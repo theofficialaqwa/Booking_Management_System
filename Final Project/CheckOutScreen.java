@@ -13,7 +13,6 @@ public class CheckOutScreen extends Screen
     private final JLabel status = new JLabel(" ");
 
     private final JButton confirmButton = new JButton("Confirm check-out");
-
     private final JButton pdfButton = new JButton("Save receipt as PDF");
 
     private String pendingIc;
@@ -138,7 +137,7 @@ public class CheckOutScreen extends Screen
         pdfButton.setOpaque(true);
         pdfButton.setFocusPainted(false);
         pdfButton.setEnabled(false);
-        pdfButton.addActionListener(e -> saveReceiptPdf());
+        pdfButton.addActionListener(e -> saveReceiptPdf(lastReceipt, lastName));
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         buttons.setOpaque(false);
@@ -241,29 +240,6 @@ public class CheckOutScreen extends Screen
             + " recorded as " + method + ".");
     }
 
-    // Receipt
-    private void saveReceiptPdf()
-    {
-        if (lastReceipt.length() == 0) return;
-
-        java.io.File target = PdfWriter.askTarget(this, "Save receipt as PDF",
-            "receipt_" + PdfWriter.safeFileName(lastName, "guest") + ".pdf");
-
-        if (target == null) return;
-
-        PdfWriter pdf = new PdfWriter("Hotel receipt - " + lastName);
-        pdf.addText(lastReceipt);
-
-        if (pdf.save(target.getAbsolutePath()))
-        {
-            say("Receipt saved to:\n" + target.getAbsolutePath());
-        }
-        else
-        {
-            warn("Could not save " + target.getAbsolutePath());
-        }
-    }
-
     // Refresh
     @Override
     public void onShow()
@@ -274,6 +250,7 @@ public class CheckOutScreen extends Screen
         confirmButton.setEnabled(false);
         pdfButton.setEnabled(false);
         lastReceipt = "";
+        lastName = "";
         receiptArea.setText("Enter the guest's identity card number and press submit.");
         status.setText(" ");
     }

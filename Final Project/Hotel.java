@@ -15,19 +15,27 @@ public class Hotel
     // Setup
     private void setupRooms()
     {
-        for(int f = 0; f < 3; f++)
+        for (int f = 0; f < 3; f++)
         {
-            for(int r=0; r<12;r++)
+            for (int r = 0; r < 12; r++)
             {
                 String type;
                 double price;
 
-                if(f == 0)
+                if (f == 0)
                 {
-                    if(isCompactSingle(r))  { type = "Compact Single"; price = 80.00;}
-                    else                    { type = "Twin Room"     ; price = 120.00;}
+                    if (isCompactSingle(r))
+                    {
+                        type = "Compact Single";
+                        price = 80.00;
+                    }
+                    else
+                    {
+                        type = "Twin Room";
+                        price = 120.00;
+                    }
                 }
-                else if(f == 1)
+                else if (f == 1)
                 {
                     type = "Big Room";
                     price = 180.00;
@@ -38,7 +46,7 @@ public class Hotel
                     price = familyPrice(r);
                 }
 
-                rooms[f * 12 + r] = new Room(f,r,type,price);
+                rooms[f * 12 + r] = new Room(f, r, type, price);
             }
         }
     }
@@ -81,8 +89,9 @@ public class Hotel
         return null;
     }
 
-    public Room findRoom(int floor,int roomNo)
+    public Room findRoom(int floor, int roomNo)
     {
+        if (floor < 0 || floor >= 3 || roomNo < 0 || roomNo >= 12) return null;
         return rooms[floor * 12 + roomNo];
     }
 
@@ -117,7 +126,6 @@ public class Hotel
 
         if (room == null)
         {
-
             room = new Room(0, 0, type, priceOf(type));
         }
         Customer preview = createCustomer("", "", room, dayIn, member);
@@ -127,7 +135,7 @@ public class Hotel
     // Checkout
     public double checkOut(String noIc, String paymentMethod)
     {
-        for (int i=0; i < customerCount; i++)
+        for (int i = 0; i < customerCount; i++)
         {
             if (customers[i].getNoIc().equals(noIc))
             {
@@ -137,7 +145,7 @@ public class Hotel
                 recordSale(leaving, total, paymentMethod);
                 leaving.getRoom().free();
 
-                for (int j = i; j < customerCount -  1; j++)
+                for (int j = i; j < customerCount - 1; j++)
                 {
                     customers[j] = customers[j + 1];
                 }
@@ -302,6 +310,7 @@ public class Hotel
                 if (found[j].equals(rooms[i].getType()))
                 {
                     seen = true;
+                    break;
                 }
             }
             if (!seen)
@@ -332,7 +341,6 @@ public class Hotel
         return types;
     }
 
-    // Prices
     public int updatePrice(String type, double newPrice)
     {
         int changed = 0;
@@ -359,5 +367,4 @@ public class Hotel
         }
         return count;
     }
-
 }

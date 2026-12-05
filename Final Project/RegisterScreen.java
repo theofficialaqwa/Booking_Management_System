@@ -90,7 +90,7 @@ public class RegisterScreen extends Screen
         pdfButton.setOpaque(true);
         pdfButton.setFocusPainted(false);
         pdfButton.setEnabled(false);
-        pdfButton.addActionListener(e -> saveReceiptPdf());
+        pdfButton.addActionListener(e -> saveReceiptPdf(lastReceipt, lastName));
         buttonRow.add(pdfButton);
 
         form.add(buttonRow);
@@ -162,7 +162,6 @@ public class RegisterScreen extends Screen
 
         if (member)
         {
-
             ic = account.getIc();
             name = account.getName();
         }
@@ -229,28 +228,6 @@ public class RegisterScreen extends Screen
     }
 
     // Receipt
-    private void saveReceiptPdf()
-    {
-        if (lastReceipt.length() == 0) return;
-
-        java.io.File target = PdfWriter.askTarget(this, "Save receipt as PDF",
-            "receipt_" + PdfWriter.safeFileName(lastName, "guest") + ".pdf");
-
-        if (target == null) return;
-
-        PdfWriter pdf = new PdfWriter("Hotel receipt - " + lastName);
-        pdf.addText(lastReceipt);
-
-        if (pdf.save(target.getAbsolutePath()))
-        {
-            say("Receipt saved to:\n" + target.getAbsolutePath());
-        }
-        else
-        {
-            warn("Could not save " + target.getAbsolutePath());
-        }
-    }
-
     private void showReceipt(String name, String receipt)
     {
         JTextArea area = new JTextArea(receipt);
@@ -265,8 +242,8 @@ public class RegisterScreen extends Screen
             JOptionPane.INFORMATION_MESSAGE);
     }
 
-    @Override
     // Refresh
+    @Override
     public void onShow()
     {
         reloadTypes();

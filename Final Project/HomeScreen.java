@@ -1,5 +1,6 @@
 import javax.swing.*;
 import java.awt.*;
+import java.io.File;
 import java.util.Random;
 
 public class HomeScreen extends Screen
@@ -39,7 +40,7 @@ public class HomeScreen extends Screen
 
     private JLabel banner()
     {
-        java.io.File file = new java.io.File("hotel_banner.png");
+        File file = new File("hotel_banner.png");
 
         if (file.isFile())
         {
@@ -54,7 +55,7 @@ public class HomeScreen extends Screen
             }
         }
 
-        JLabel fallback = new JLabel("TRANSLYVANIA'S HOTEL", SwingConstants.CENTER);
+        JLabel fallback = new JLabel("TRANSYLVANIA'S HOTEL", SwingConstants.CENTER);
         fallback.setOpaque(true);
         fallback.setBackground(new Color(28, 42, 74));
         fallback.setForeground(Color.WHITE);
@@ -155,8 +156,8 @@ public class HomeScreen extends Screen
         panel.add(Box.createVerticalStrut(10));
     }
 
-    @Override
     // Refresh
+    @Override
     public void onShow()
     {
         spotlight();

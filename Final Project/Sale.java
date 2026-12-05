@@ -55,6 +55,7 @@ public class Sale
         return customerType;
     }
 
+    @Override
     public String toString()
     {
         return String.format("%-14s %-16s %2d night(s)  RM%8.2f  %-10s %s",

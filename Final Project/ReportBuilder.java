@@ -32,9 +32,10 @@ public class ReportBuilder
     {
         String[] types = hotel.getRoomTypes();
 
-        String text = heading("ROOM OCCUPANCY")
-            + String.format("%-18s %6s %7s %6s %10s\n",
-                "ROOM TYPE", "ROOMS", "BOOKED", "FREE", "RATE");
+        StringBuilder text = new StringBuilder();
+        text.append(heading("ROOM OCCUPANCY"))
+            .append(String.format("%-18s %6s %7s %6s %10s\n",
+                "ROOM TYPE", "ROOMS", "BOOKED", "FREE", "RATE"));
 
         int totalRooms = 0;
         int totalBooked = 0;
@@ -47,19 +48,19 @@ public class ReportBuilder
             totalRooms = totalRooms + free + booked;
             totalBooked = totalBooked + booked;
 
-            text = text + String.format("%-18s %6d %7d %6d %10s\n",
+            text.append(String.format("%-18s %6d %7d %6d %10s\n",
                 types[i], free + booked, booked, free,
-                "RM" + String.format("%.2f", hotel.priceOf(types[i])));
+                "RM" + String.format("%.2f", hotel.priceOf(types[i]))));
         }
 
-        text = text + RULE
-            + String.format("%-18s %6d %7d %6d\n", "TOTAL", totalRooms, totalBooked,
-                totalRooms - totalBooked)
-            + "Occupancy rate: "
-            + String.format("%.1f", totalRooms == 0 ? 0.0 : totalBooked * 100.0 / totalRooms)
-            + "%\n";
+        text.append(RULE)
+            .append(String.format("%-18s %6d %7d %6d\n", "TOTAL", totalRooms, totalBooked,
+                totalRooms - totalBooked))
+            .append("Occupancy rate: ")
+            .append(String.format("%.1f", totalRooms == 0 ? 0.0 : totalBooked * 100.0 / totalRooms))
+            .append("%\n");
 
-        return text;
+        return text.toString();
     }
 
     private static String inHouse(Hotel hotel)
@@ -67,9 +68,16 @@ public class ReportBuilder
         Customer[] customers = hotel.getCustomers();
         int count = hotel.getCustomerCount();
 
-        String text = heading("GUESTS IN HOUSE")
-            + String.format("%-16s %-14s %-14s %5s %10s\n",
-                "NAME", "IDENTITY CARD", "ROOM", "DAYS", "TOTAL");
+        StringBuilder text = new StringBuilder();
+        text.append(heading("GUESTS IN HOUSE"))
+            .append(String.format("%-16s %-14s %-14s %5s %10s\n",
+                "NAME", "IDENTITY CARD", "ROOM", "DAYS", "TOTAL"));
+
+        if (count == 0)
+        {
+            text.append("\nNobody is checked in at the moment.\n");
+            return text.toString();
+        }
 
         double total = 0;
 
@@ -77,29 +85,22 @@ public class ReportBuilder
         {
             Customer c = customers[i];
             Room room = c.getRoom();
+            double guestTotal = c.calcTotal();
+            total += guestTotal;
 
-            text = text + String.format("%-16s %-14s %-14s %5d %10s\n",
+            text.append(String.format("%-16s %-14s %-14s %5d %10s\n",
                 cut(c.getName(), 15),
                 c.getNoIc(),
                 "F" + (room.getFloor() + 1) + " / " + (room.getRoomNo() + 1) + " " + room.getType(),
                 c.getDayIn(),
-                "RM" + String.format("%.2f", c.calcTotal()));
+                "RM" + String.format("%.2f", guestTotal)));
         }
 
-        if (count == 0)
-        {
-            text = text + "\nNobody is checked in at the moment.\n";
-            return text;
-        }
+        text.append(RULE)
+            .append(String.format("%-16s %d guest(s)   %s\n", "TOTAL", count,
+                "RM" + String.format("%.2f", total)));
 
-        for (int i = 0; i < count; i++)
-        {
-            total = total + customers[i].calcTotal();
-        }
-
-        return text + RULE
-            + String.format("%-16s %d guest(s)   %s\n", "TOTAL", count,
-                "RM" + String.format("%.2f", total));
+        return text.toString();
     }
 
     private static String revenue(Hotel hotel)
@@ -179,21 +180,25 @@ public class ReportBuilder
         Sale[] sales = hotel.getSales();
         int count = hotel.getSalesCount();
 
-        String text = heading("COMPLETED SALES");
+        StringBuilder text = new StringBuilder();
+        text.append(heading("COMPLETED SALES"));
 
         if (count == 0)
         {
-            return text + "\nNo completed sale yet.\n";
+            text.append("\nNo completed sale yet.\n");
+            return text.toString();
         }
 
         for (int i = count - 1; i >= 0; i--)
         {
-            text = text + sales[i] + "\n";
+            text.append(sales[i]).append('\n');
         }
 
-        return text + RULE
-            + String.format("%-16s %d sale(s)   %s\n", "TOTAL", count,
-                "RM" + String.format("%.2f", hotel.salesTotal()));
+        text.append(RULE)
+            .append(String.format("%-16s %d sale(s)   %s\n", "TOTAL", count,
+                "RM" + String.format("%.2f", hotel.salesTotal())));
+
+        return text.toString();
     }
 
     private static String cut(String text, int length)

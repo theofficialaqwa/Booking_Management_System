@@ -130,7 +130,6 @@ public class SignInScreen extends Screen
 
         if (account == null)
         {
-
             status.setText("Wrong identity card or password.");
             passField.setText("");
             return;

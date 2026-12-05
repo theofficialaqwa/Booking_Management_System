@@ -1,14 +1,12 @@
 import javax.swing.*;
 import javax.swing.border.*;
 import java.awt.*;
+import java.io.File;
 
 public abstract class Screen extends JPanel
 {
-
     protected static final Color BLOCK = new Color(197, 208, 218);
-
     protected static final Color CARD = new Color(212, 220, 228);
-
     protected static final Color EMPTY = new Color(126, 200, 118);
     protected static final Color FULL = new Color(232, 84, 84);
     protected static final Color INK = new Color(38, 44, 52);
@@ -95,6 +93,28 @@ public abstract class Screen extends JPanel
     {
         JOptionPane.showMessageDialog(this, message, "Hotel booking",
             JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    protected void saveReceiptPdf(String receipt, String guestName)
+    {
+        if (receipt == null || receipt.length() == 0) return;
+
+        File target = PdfWriter.askTarget(this, "Save receipt as PDF",
+            "receipt_" + PdfWriter.safeFileName(guestName, "guest") + ".pdf");
+
+        if (target == null) return;
+
+        PdfWriter pdf = new PdfWriter("Hotel receipt - " + guestName);
+        pdf.addText(receipt);
+
+        if (pdf.save(target.getAbsolutePath()))
+        {
+            say("Receipt saved to:\n" + target.getAbsolutePath());
+        }
+        else
+        {
+            warn("Could not save " + target.getAbsolutePath());
+        }
     }
 
     // Form

@@ -7,6 +7,7 @@ public class Account
 {
     private static final int SALT_BYTES = 16;
     private static final String ALGORITHM = "SHA-256";
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     private final String ic;
     private final String name;
@@ -75,7 +76,6 @@ public class Account
         }
         catch (NoSuchAlgorithmException ex)
         {
-
             throw new IllegalStateException("SHA-256 is not available", ex);
         }
     }
@@ -83,7 +83,7 @@ public class Account
     static String newSalt()
     {
         byte[] bytes = new byte[SALT_BYTES];
-        new SecureRandom().nextBytes(bytes);
+        RANDOM.nextBytes(bytes);
         return hex(bytes);
     }
 
@@ -101,6 +101,7 @@ public class Account
         return out.toString();
     }
 
+    @Override
     public String toString()
     {
         return name + " (" + ic + ")";

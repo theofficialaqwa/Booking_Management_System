@@ -6,7 +6,7 @@ public class Room
     private double price;
     private boolean booked;
 
-    public Room(int floor,int roomNo,String type,double price)
+    public Room(int floor, int roomNo, String type, double price)
     {
         this.floor = floor;
         this.roomNo = roomNo;
@@ -53,6 +53,4 @@ public class Room
     {
         booked = false;
     }
-
-
 }

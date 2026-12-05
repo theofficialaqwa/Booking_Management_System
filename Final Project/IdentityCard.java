@@ -1,6 +1,5 @@
 public class IdentityCard
 {
-
     public static final int LENGTH = 12;
 
     private IdentityCard() { }
@@ -8,6 +7,16 @@ public class IdentityCard
     // Check
     public static String problem(String ic)
     {
+        if (ic == null || ic.trim().length() == 0)
+        {
+            return "Please enter the guest's identity card number.";
+        }
+
+        if (!hasValidChars(ic))
+        {
+            return "Identity card must contain digits only.";
+        }
+
         String digits = clean(ic);
 
         if (digits.length() == 0)
@@ -25,11 +34,6 @@ public class IdentityCard
         {
             return "Identity card must be " + LENGTH + " digits - "
                 + digits.length() + " entered.";
-        }
-
-        if (!onlyDigits(digits))
-        {
-            return "Identity card must contain digits only.";
         }
 
         return null;
@@ -59,12 +63,12 @@ public class IdentityCard
         return digits.substring(0, 6) + "-" + digits.substring(6, 8) + "-" + digits.substring(8);
     }
 
-    private static boolean onlyDigits(String text)
+    private static boolean hasValidChars(String text)
     {
         for (int i = 0; i < text.length(); i++)
         {
             char c = text.charAt(i);
-            if (c < '0' || c > '9') return false;
+            if ((c < '0' || c > '9') && c != '-' && c != ' ') return false;
         }
         return true;
     }
