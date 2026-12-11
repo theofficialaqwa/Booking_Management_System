@@ -417,7 +417,6 @@ public class RegisterScreen extends Screen
 
         description.setText(type + "\n\n"
             + "Rate      : " + money(hotel().priceOf(type)) + " per night\n"
-            + "Rooms     : " + (free + booked) + "\n"
             + "Available : " + free + "\n"
             + "Booked    : " + booked + "\n\n"
             + (free == 0
