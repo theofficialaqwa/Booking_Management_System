@@ -17,6 +17,7 @@ public class RegisterScreen extends Screen
     private final JLabel heldLabel = new JLabel(" ");
 
     private Room heldRoom;
+    private boolean rebuilding;
 
     private final JPanel pictureHolder = new JPanel(new BorderLayout());
     private final JTextArea description = new JTextArea();
@@ -66,19 +67,20 @@ public class RegisterScreen extends Screen
         column.setOpaque(false);
         column.setPreferredSize(new Dimension(300, 0));
 
-        // Held room notice sits directly under the description, so the guest
-        // sees which room they are booking next to its details
+        // Everything below lives inside the grey description box, so the
+        // held-room line and the breakfast option read as part of the details
+        JPanel details = new JPanel(new BorderLayout(0, 0));
+        details.setOpaque(true);
+        details.setBackground(BLOCK);
+        details.setBorder(new EmptyBorder(0, 0, 10, 0));
+
+        description.setBorder(new EmptyBorder(14, 14, 6, 14));
+
+        // Held room notice sits directly under the description text, so the
+        // guest sees which room they are booking next to its details
         heldLabel.setFont(BODY);
         heldLabel.setForeground(new Color(15, 110, 45));
-        heldLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        heldLabel.setBorder(new EmptyBorder(0, 4, 0, 4));
-
-        JPanel details = new JPanel();
-        details.setOpaque(false);
-        details.setLayout(new BoxLayout(details, BoxLayout.Y_AXIS));
-        details.add(buildDescription());
-        details.add(Box.createVerticalStrut(6));
-        details.add(heldLabel);
+        heldLabel.setBorder(new EmptyBorder(0, 14, 0, 14));
 
         // Breakfast checkbox sits under the held-room line, no caption bar
         breakfastBox.setFont(BODY);
@@ -86,11 +88,24 @@ public class RegisterScreen extends Screen
         breakfastBox.setForeground(INK);
         breakfastBox.setFocusPainted(false);
         breakfastBox.setAlignmentX(Component.LEFT_ALIGNMENT);
-        breakfastBox.setBorder(new EmptyBorder(6, 4, 6, 4));
+        breakfastBox.setBorder(new EmptyBorder(6, 10, 10, 10));
         breakfastBox.addActionListener(e -> updatePreview());
 
+        JPanel text = new JPanel(new GridLayout(1, 1));
+        text.setOpaque(false);
+        text.add(description);
+
+        JPanel belowText = new JPanel();
+        belowText.setOpaque(false);
+        belowText.setLayout(new BoxLayout(belowText, BoxLayout.Y_AXIS));
+        belowText.add(heldLabel);
+        belowText.add(breakfastBox);
+
+        details.add(text, BorderLayout.CENTER);
+        details.add(belowText, BorderLayout.SOUTH);
+
+        column.add(buildDescription(), BorderLayout.NORTH);
         column.add(details, BorderLayout.CENTER);
-        column.add(breakfastBox, BorderLayout.SOUTH);
         return column;
     }
 
@@ -166,7 +181,6 @@ public class RegisterScreen extends Screen
         JPanel holder = new JPanel(new BorderLayout(0, 4));
         holder.setOpaque(false);
         holder.add(caption("description"), BorderLayout.NORTH);
-        holder.add(new JScrollPane(description), BorderLayout.CENTER);
         return holder;
     }
 
@@ -194,7 +208,9 @@ public class RegisterScreen extends Screen
     // different room than the one shown.
     private void syncHeldRoom()
     {
-        if (heldRoom == null) return;
+        // While the combo is being rebuilt its selection is briefly empty;
+        // that is not the guest choosing a different type
+        if (heldRoom == null || rebuilding) return;
 
         Object chosen = typeBox.getSelectedItem();
 
@@ -381,6 +397,7 @@ public class RegisterScreen extends Screen
     {
         String keep = (String) typeBox.getSelectedItem();
 
+        rebuilding = true;
         typeBox.removeAllItems();
 
         String[] types = hotel().getRoomTypes();
@@ -393,6 +410,7 @@ public class RegisterScreen extends Screen
         {
             typeBox.setSelectedItem(keep);
         }
+        rebuilding = false;
     }
 
     private void updatePreview()
