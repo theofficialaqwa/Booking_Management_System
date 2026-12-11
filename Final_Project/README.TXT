@@ -46,12 +46,12 @@ from Home without a tab bar.
                     form with that room type already chosen. Hover a room
                     to see its type, rate and floor.
   register /        the booking form: identity card, name, number of days,
-  check-in          check-in date (yyyy-mm-dd, blank = today), room type and
-                    an optional breakfast add-on (RM25 per day). The
-                    description on the right shows rate, rooms, available
-                    and booked counts and a live estimate of the total.
-                    Registering shows a receipt and enables "Save receipt
-                    as PDF".
+  check-in          check-in date (dd/mm/yyyy, blank = today, or pick the day
+                    from the calendar button), room type and an optional
+                    breakfast add-on (RM25 per day). The description on the
+                    right shows rate, rooms, available and booked counts and
+                    a live estimate of the total. Registering shows a receipt
+                    and enables "Save receipt as PDF".
   check-out         type the guest's identity card and press submit (or
                     Enter). The receipt appears, then choose Cash or Card
                     and confirm. The room is freed and the sale is kept, so
@@ -64,7 +64,9 @@ from Home without a tab bar.
   admin menu        three cards, each opening an admin screen:
                       ROOM DATA        change the price of a room type
                       CUSTOMER DATA    search a guest and edit IC, name,
-                                       days, check-in date or room type
+                                       days, check-in date or room type,
+                                       or cancel the booking (the room is
+                                       freed and no sale is recorded)
                       REPORT SUMMARY   five reports, each exportable as PDF
 
 Saving happens by itself: every check-in, check-out, price change, guest

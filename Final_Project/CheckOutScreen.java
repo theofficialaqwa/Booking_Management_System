@@ -30,6 +30,11 @@ public class CheckOutScreen extends Screen
         receiptArea.setBackground(PAPER);
         receiptArea.setBorder(new EmptyBorder(10, 12, 10, 12));
 
+        // Fixed character grid: the receipt is ~62 columns wide, and without
+        // this the empty text area has almost no preferred width
+        receiptArea.setColumns(66);
+        receiptArea.setRows(18);
+
         add(head("CHECK-OUT", MainFrame.HOME), BorderLayout.NORTH);
         add(buildBody(), BorderLayout.CENTER);
     }
@@ -117,7 +122,23 @@ public class CheckOutScreen extends Screen
 
         JScrollPane scroll = new JScrollPane(receiptArea);
         scroll.setBorder(new LineBorder(BLOCK, 1));
-        holder.add(scroll, BorderLayout.CENTER);
+
+        // Centre the receipt column: weight on both sides lets GridBagLayout
+        // keep the scroll pane at its natural width in the middle, while it
+        // still grows to the full height of the panel
+        JPanel centre = new JPanel(new GridBagLayout());
+        centre.setOpaque(false);
+
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.gridx = 0;
+        gbc.gridy = 0;
+        gbc.weightx = 1;
+        gbc.weighty = 1;
+        gbc.fill = GridBagConstraints.VERTICAL;
+        gbc.anchor = GridBagConstraints.CENTER;
+
+        centre.add(scroll, gbc);
+        holder.add(centre, BorderLayout.CENTER);
         return holder;
     }
 

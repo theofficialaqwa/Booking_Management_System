@@ -10,11 +10,14 @@ public class CustomerDataScreen extends Screen
     private final JTextField icField = new JTextField();
     private final JTextField nameField = new JTextField();
     private final JTextField daysField = new JTextField();
-    private final JTextField dateField = new JTextField();
+    private final DatePicker datePicker = new DatePicker();
     private final JComboBox<String> typeBox = new JComboBox<String>();
+    private final JCheckBox breakfastBox =
+        new JCheckBox("Breakfast - RM" + (int) Customer.BREAKFAST_RATE + " per day");
     private final JTextArea stayArea = new JTextArea();
     private final JLabel status = new JLabel(" ");
     private final JButton submit = new JButton("SUBMIT");
+    private final JButton cancel = new JButton("CANCEL BOOKING");
 
     private String loadedIc;
 
@@ -83,8 +86,11 @@ public class CustomerDataScreen extends Screen
         icField.setFont(BODY);
         nameField.setFont(BODY);
         daysField.setFont(BODY);
-        dateField.setFont(BODY);
+        datePicker.getField().setFont(BODY);
         typeBox.setFont(BODY);
+        breakfastBox.setFont(BODY);
+        breakfastBox.setOpaque(false);
+        breakfastBox.setFocusPainted(false);
 
         form.add(field("Identity Card", icField));
         form.add(Box.createVerticalStrut(10));
@@ -92,9 +98,11 @@ public class CustomerDataScreen extends Screen
         form.add(Box.createVerticalStrut(10));
         form.add(field("Number of Days", daysField));
         form.add(Box.createVerticalStrut(10));
-        form.add(field("Check-in Date (yyyy-mm-dd)", dateField));
+        form.add(field("Check-in Date (dd/mm/yyyy)", datePicker));
         form.add(Box.createVerticalStrut(10));
         form.add(field("Room Type", typeBox));
+        form.add(Box.createVerticalStrut(10));
+        form.add(breakfastBox);
         return form;
     }
 
@@ -119,8 +127,16 @@ public class CustomerDataScreen extends Screen
         submit.setPreferredSize(new Dimension(160, 40));
         submit.addActionListener(e -> applyChanges());
 
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        cancel.setFont(BODY);
+        cancel.setBackground(BLOCK);
+        cancel.setOpaque(true);
+        cancel.setFocusPainted(false);
+        cancel.setPreferredSize(new Dimension(180, 40));
+        cancel.addActionListener(e -> cancelBooking());
+
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         buttons.setOpaque(false);
+        buttons.add(cancel);
         buttons.add(submit);
 
         status.setFont(SMALL);
@@ -136,9 +152,11 @@ public class CustomerDataScreen extends Screen
         icField.setEnabled(enabled);
         nameField.setEnabled(enabled);
         daysField.setEnabled(enabled);
-        dateField.setEnabled(enabled);
+        datePicker.setEnabled(enabled);
         typeBox.setEnabled(enabled);
+        breakfastBox.setEnabled(enabled);
         submit.setEnabled(enabled);
+        cancel.setEnabled(enabled);
     }
 
     // Actions
@@ -169,7 +187,8 @@ public class CustomerDataScreen extends Screen
         icField.setText(guest.getNoIc());
         nameField.setText(guest.getName());
         daysField.setText("" + guest.getDayIn());
-        dateField.setText(guest.getCheckInDate());
+        datePicker.setIso(guest.getCheckInDate());
+        breakfastBox.setSelected(guest.hasBreakfast());
 
         reloadTypes();
         typeBox.setSelectedItem(guest.getRoom().getType());
@@ -210,8 +229,8 @@ public class CustomerDataScreen extends Screen
             + "Room        : " + (room.getRoomNo() + 1) + "  (" + room.getType() + ")\n"
             + "Rate        : " + money(room.getPrice()) + " per night\n"
             + "Days        : " + guest.getDayIn() + "\n"
-            + "Check-in    : " + guest.getCheckInDate() + "\n"
-            + "Check-out   : " + guest.getCheckOutDate() + "\n"
+            + "Check-in    : " + Customer.displayDate(guest.getCheckInDate()) + "\n"
+            + "Check-out   : " + Customer.displayDate(guest.getCheckOutDate()) + "\n"
             + "----------------------------------------------\n"
             + "Subtotal    : " + money(guest.subtotal()) + "\n"
             + (discount > 0
@@ -261,11 +280,11 @@ public class CustomerDataScreen extends Screen
 
         if (days <= 0) { warn("Number of days must be at least 1."); return; }
 
-        String dateText = dateField.getText().trim();
+        String dateText = datePicker.getText();
 
-        if (dateText.length() > 0 && !dateText.equals(Customer.normaliseDate(dateText)))
+        if (dateText.length() > 0 && Customer.parseDate(dateText) == null)
         {
-            warn("Check-in date must be a real date, for example 2026-12-11.");
+            warn("Check-in date must be a real date, for example 11/12/2026, or pick one from the calendar.");
             return;
         }
 
@@ -312,8 +331,10 @@ public class CustomerDataScreen extends Screen
 
         if (dateText.length() > 0)
         {
-            guest.setCheckInDate(dateText);
+            guest.setCheckInDate(datePicker.getIso());
         }
+
+        guest.setBreakfast(breakfastBox.isSelected());
 
         app.save();
 
@@ -323,6 +344,48 @@ public class CustomerDataScreen extends Screen
         showStay(guest);
         status.setText("Saved." + moveNote + " " + guest.getName() + " now owes "
             + money(guest.calcTotal()) + ".");
+    }
+
+    // Cancels the loaded booking: frees the room, records no sale and keeps
+    // the guest's member account, so they can still sign in afterwards
+    private void cancelBooking()
+    {
+        if (loadedIc == null) { warn("Search for a guest first."); return; }
+
+        Customer guest = hotel().findCustomer(loadedIc);
+
+        if (guest == null)
+        {
+            warn("That guest is no longer checked in.");
+            setEditable(false);
+            return;
+        }
+
+        int choice = JOptionPane.showConfirmDialog(this,
+            "Cancel the booking for " + guest.getName() + " (" + guest.getNoIc() + ")?\n\n"
+            + "Room " + (guest.getRoom().getRoomNo() + 1) + " on floor "
+            + (guest.getRoom().getFloor() + 1) + " will be freed and no sale\n"
+            + "will be recorded. This cannot be undone.",
+            "Cancel booking", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+
+        if (choice != JOptionPane.YES_OPTION) return;
+
+        int roomNo = guest.getRoom().getRoomNo() + 1;
+        String name = guest.getName();
+
+        if (!hotel().cancelBooking(loadedIc))
+        {
+            warn("That guest is no longer checked in.");
+            return;
+        }
+
+        app.save();
+
+        loadedIc = null;
+        setEditable(false);
+        stayArea.setText("");
+        searchField.setText("");
+        status.setText("Booking for " + name + " was cancelled. Room " + roomNo + " is free again.");
     }
 
     // Refresh

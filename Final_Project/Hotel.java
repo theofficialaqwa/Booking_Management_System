@@ -199,6 +199,29 @@ public class Hotel
         return -1;
     }
 
+    // Cancel without payment: the room is freed and nothing is added to the
+    // sales history, unlike checkOut. The member account is left alone.
+    public boolean cancelBooking(String noIc)
+    {
+        for (int i = 0; i < customerCount; i++)
+        {
+            if (customers[i].getNoIc().equals(noIc))
+            {
+                customers[i].getRoom().free();
+
+                for (int j = i; j < customerCount - 1; j++)
+                {
+                    customers[j] = customers[j + 1];
+                }
+                customers[customerCount - 1] = null;
+                customerCount--;
+
+                return true;
+            }
+        }
+        return false;
+    }
+
     // Load
     public boolean restoreBooking(String noIc, String name, int dayIn, int floor, int roomNo, boolean member)
     {

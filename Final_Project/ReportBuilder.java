@@ -112,8 +112,8 @@ public class ReportBuilder
         StringBuilder text = new StringBuilder();
         text.append(heading("GUESTS IN HOUSE"))
             .append(scopeLine(filter))
-            .append(String.format("%-16s %-14s %-14s %5s %10s\n",
-                "NAME", "IDENTITY CARD", "ROOM", "DAYS", "TOTAL"));
+            .append(String.format("%-16s %-14s %-6s %-16s %5s %10s\n",
+                "NAME", "IDENTITY CARD", "ROOM", "TYPE", "DAYS", "TOTAL"));
 
         if (count == 0)
         {
@@ -135,10 +135,11 @@ public class ReportBuilder
             total += guestTotal;
             shown++;
 
-            text.append(String.format("%-16s %-14s %-14s %5d %10s\n",
+            text.append(String.format("%-16s %-14s %-6s %-16s %5d %10s\n",
                 cut(c.getName(), 15),
                 c.getNoIc(),
-                "F" + (room.getFloor() + 1) + " / " + (room.getRoomNo() + 1) + " " + room.getType(),
+                "F" + (room.getFloor() + 1) + "/" + (room.getRoomNo() + 1),
+                cut(room.getType(), 15),
                 c.getDayIn(),
                 "RM" + String.format("%.2f", guestTotal)));
         }

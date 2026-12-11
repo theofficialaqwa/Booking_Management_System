@@ -9,7 +9,7 @@ public class RegisterScreen extends Screen
     private final JTextField icField = new JTextField();
     private final JTextField nameField = new JTextField();
     private final JTextField daysField = new JTextField();
-    private final JTextField dateField = new JTextField();
+    private final DatePicker datePicker = new DatePicker();
     private final JComboBox<String> typeBox = new JComboBox<String>();
     private final JCheckBox breakfastBox =
         new JCheckBox("Breakfast included - RM" + (int) Customer.BREAKFAST_RATE + " per day");
@@ -119,7 +119,7 @@ public class RegisterScreen extends Screen
         icField.setFont(BODY);
         nameField.setFont(BODY);
         daysField.setFont(BODY);
-        dateField.setFont(BODY);
+        datePicker.getField().setFont(BODY);
         typeBox.setFont(BODY);
         typeBox.addActionListener(e -> updatePreview());
 
@@ -129,7 +129,7 @@ public class RegisterScreen extends Screen
         form.add(Box.createVerticalStrut(12));
         form.add(field("Number of Days", daysField));
         form.add(Box.createVerticalStrut(12));
-        form.add(field("Check-in Date (yyyy-mm-dd)", dateField));
+        form.add(field("Check-in Date (dd/mm/yyyy)", datePicker));
         form.add(Box.createVerticalStrut(12));
         form.add(field("Room Type", typeBox));
         form.add(Box.createVerticalStrut(18));
@@ -294,11 +294,11 @@ public class RegisterScreen extends Screen
         String type = typeChoice.toString();
 
         // A blank date means today; anything else must be a real calendar date
-        String dateText = dateField.getText().trim();
+        String dateText = datePicker.getText();
 
-        if (dateText.length() > 0 && !dateText.equals(Customer.normaliseDate(dateText)))
+        if (dateText.length() > 0 && Customer.parseDate(dateText) == null)
         {
-            warn("Check-in date must be a real date, for example 2026-12-11.");
+            warn("Check-in date must be a real date, for example 11/12/2026, or pick one from the calendar.");
             return;
         }
 
@@ -315,7 +315,7 @@ public class RegisterScreen extends Screen
             return;
         }
 
-        if (!hotel().checkIn(ic, name, days, type, member, wanted, breakfast, dateText))
+        if (!hotel().checkIn(ic, name, days, type, member, wanted, breakfast, datePicker.getIso()))
         {
             warn("No " + type + " room is free right now.");
             return;
@@ -334,7 +334,7 @@ public class RegisterScreen extends Screen
             + (breakfast ? " (breakfast added)" : "") + "</html>");
 
         daysField.setText("");
-        dateField.setText("");
+        datePicker.clear();
         breakfastBox.setSelected(false);
 
         if (!member)

@@ -7,13 +7,18 @@ public class SummaryScreen extends Screen
 {
     private static final long serialVersionUID = 1L;
 
+    private static final String ALL_TYPES = "All room types";
+
     private final JList<String> choices = new JList<String>(ReportBuilder.CHOICES);
-    private final JTextField roomSearchField = new JTextField();
+    private final JComboBox<String> roomBox = new JComboBox<String>();
     private final JTextArea report = new JTextArea();
     private final JLabel status = new JLabel(" ");
 
     // Room type the report is narrowed to; empty means every type
     private String roomFilter = "";
+
+    // True while the combo is being refilled, so its own events are ignored
+    private boolean rebuilding;
 
     public SummaryScreen(MainFrame app)
     {
@@ -84,10 +89,11 @@ public class SummaryScreen extends Screen
         title.setBorder(new EmptyBorder(6, 12, 6, 12));
         head.add(title, BorderLayout.WEST);
 
-        roomSearchField.setFont(SMALL);
-        roomSearchField.setPreferredSize(new Dimension(10, 28));
-        roomSearchField.setToolTipText("Type a room type, e.g. Big Room. Leave empty for every type.");
-        roomSearchField.addActionListener(e -> applyFilter());
+        roomBox.setFont(SMALL);
+        roomBox.setPreferredSize(new Dimension(10, 28));
+        roomBox.addActionListener(e -> {
+            if (!rebuilding) applyFilter();
+        });
 
         JButton submit = new JButton("SUBMIT");
         submit.setFont(SMALL);
@@ -100,8 +106,7 @@ public class SummaryScreen extends Screen
 
         JPanel right = new JPanel(new BorderLayout(8, 0));
         right.setOpaque(false);
-        right.setBorder(new EmptyBorder(0, 0, 0, 8));
-        right.add(roomSearchField, BorderLayout.CENTER);
+        right.add(roomBox, BorderLayout.CENTER);
         right.add(submit, BorderLayout.EAST);
 
         head.add(right, BorderLayout.CENTER);
@@ -149,39 +154,36 @@ public class SummaryScreen extends Screen
     // Actions
     private void applyFilter()
     {
-        String typed = roomSearchField.getText().trim();
+        Object chosen = roomBox.getSelectedItem();
 
-        if (typed.length() == 0)
-        {
-            roomFilter = "";
-        }
-        else
-        {
-            // Accept any letter case, so "big room" finds "Big Room"
-            String found = null;
-
-            for (String type : hotel().getRoomTypes())
-            {
-                if (type.equalsIgnoreCase(typed))
-                {
-                    found = type;
-                    break;
-                }
-            }
-
-            if (found == null)
-            {
-                status.setText("No room type called \"" + typed + "\". Try: "
-                    + String.join(", ", hotel().getRoomTypes()));
-                return;
-            }
-
-            roomFilter = found;
-            roomSearchField.setText(found);
-        }
+        roomFilter = (chosen == null || ALL_TYPES.equals(chosen)) ? "" : chosen.toString();
 
         refresh();
     }
+
+    // Fills the combo with every room type, keeping the current choice
+    private void reloadRooms()
+    {
+        String keep = (roomFilter.length() == 0) ? ALL_TYPES : roomFilter;
+
+        rebuilding = true;
+        roomBox.removeAllItems();
+        roomBox.addItem(ALL_TYPES);
+
+        for (String type : hotel().getRoomTypes())
+        {
+            roomBox.addItem(type);
+        }
+
+        roomBox.setSelectedItem(keep);
+
+        if (roomBox.getSelectedItem() == null)
+        {
+            roomBox.setSelectedItem(ALL_TYPES);
+        }
+        rebuilding = false;
+    }
+
     private void savePdf()
     {
         String choice = chosenReport();
@@ -217,6 +219,7 @@ public class SummaryScreen extends Screen
             return;
         }
 
+        reloadRooms();
         refresh();
     }
 

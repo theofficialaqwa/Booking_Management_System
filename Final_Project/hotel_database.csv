@@ -3,4 +3,5 @@ floor,room,No.ic,Name,Duration,total price,package,feedback validation,customer 
 2,1,015486250325,aqwa,4,720.00,Big Room,,Non-member,no,2026-12-11
 3,1,098517456325,aqwa 2,6,1920.00,Family Suite,,Non-member,no,2026-12-11
 1,1,123456789022,Ezani,10,1080.36,Twin Room,,Member,no,2026-12-11
-1,3,123456789000,user1,1,108.04,Twin Room,,Member,no,2026-12-11
+3,6,123456789001,User1,12,3456.00,Family Suite,,Member,no,2026-12-11
+2,2,123456789000,test,12,2460.00,Big Room,,Non-member,yes,2026-12-11
