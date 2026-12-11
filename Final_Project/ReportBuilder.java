@@ -16,13 +16,49 @@ public class ReportBuilder
     // Reports
     public static String build(Hotel hotel, String choice)
     {
-        if (OCCUPANCY.equals(choice)) return occupancy(hotel);
-        if (IN_HOUSE.equals(choice)) return inHouse(hotel);
-        if (REVENUE.equals(choice)) return revenue(hotel);
-        if (SALES.equals(choice)) return sales(hotel);
-        if (BEST.equals(choice)) return best(hotel);
+        return build(hotel, choice, null);
+    }
+
+    // roomType null or empty means every room type
+    public static String build(Hotel hotel, String choice, String roomType)
+    {
+        String filter = normalise(hotel, roomType);
+
+        if (OCCUPANCY.equals(choice)) return occupancy(hotel, filter);
+        if (IN_HOUSE.equals(choice)) return inHouse(hotel, filter);
+        if (REVENUE.equals(choice)) return revenue(hotel, filter);
+        if (SALES.equals(choice)) return sales(hotel, filter);
+        if (BEST.equals(choice)) return best(hotel, filter);
 
         return heading("SUMMARY REPORT") + "\nChoose a report on the left.\n";
+    }
+
+    private static boolean matches(String rowType, String filter)
+    {
+        return filter.length() == 0 || filter.equalsIgnoreCase(rowType);
+    }
+
+    // Resolves what the user typed to the hotel's own spelling of the type,
+    // so "big room" becomes "Big Room". Unknown text is kept as typed, so the
+    // report still shows what was searched for.
+    private static String normalise(Hotel hotel, String roomType)
+    {
+        if (roomType == null) return "";
+
+        String typed = roomType.trim();
+        if (typed.length() == 0) return "";
+
+        for (String type : hotel.getRoomTypes())
+        {
+            if (type.equalsIgnoreCase(typed)) return type;
+        }
+        return typed;
+    }
+
+    // "Room type: X" line under the heading, or "all" when no filter is set
+    private static String scopeLine(String filter)
+    {
+        return "Room type: " + (filter.length() == 0 ? "all" : filter) + "\n";
     }
 
     private static String heading(String text)
@@ -30,12 +66,13 @@ public class ReportBuilder
         return "============== " + text + " ==============\n";
     }
 
-    private static String occupancy(Hotel hotel)
+    private static String occupancy(Hotel hotel, String filter)
     {
         String[] types = hotel.getRoomTypes();
 
         StringBuilder text = new StringBuilder();
         text.append(heading("ROOM OCCUPANCY"))
+            .append(scopeLine(filter))
             .append(String.format("%-18s %6s %7s %6s %10s\n",
                 "ROOM TYPE", "ROOMS", "BOOKED", "FREE", "RATE"));
 
@@ -44,6 +81,8 @@ public class ReportBuilder
 
         for (int i = 0; i < types.length; i++)
         {
+            if (!matches(types[i], filter)) continue;
+
             int free = hotel.countAvailable(types[i]);
             int booked = hotel.countBooked(types[i]);
 
@@ -65,13 +104,14 @@ public class ReportBuilder
         return text.toString();
     }
 
-    private static String inHouse(Hotel hotel)
+    private static String inHouse(Hotel hotel, String filter)
     {
         Customer[] customers = hotel.getCustomers();
         int count = hotel.getCustomerCount();
 
         StringBuilder text = new StringBuilder();
         text.append(heading("GUESTS IN HOUSE"))
+            .append(scopeLine(filter))
             .append(String.format("%-16s %-14s %-14s %5s %10s\n",
                 "NAME", "IDENTITY CARD", "ROOM", "DAYS", "TOTAL"));
 
@@ -82,13 +122,18 @@ public class ReportBuilder
         }
 
         double total = 0;
+        int shown = 0;
 
         for (int i = 0; i < count; i++)
         {
             Customer c = customers[i];
             Room room = c.getRoom();
+
+            if (!matches(room.getType(), filter)) continue;
+
             double guestTotal = c.calcTotal();
             total += guestTotal;
+            shown++;
 
             text.append(String.format("%-16s %-14s %-14s %5d %10s\n",
                 cut(c.getName(), 15),
@@ -98,26 +143,35 @@ public class ReportBuilder
                 "RM" + String.format("%.2f", guestTotal)));
         }
 
+        if (shown == 0)
+        {
+            return text.toString() + "\nNo guest in a " + filter + " room is checked in.\n";
+        }
+
         text.append(RULE)
-            .append(String.format("%-16s %d guest(s)   %s\n", "TOTAL", count,
+            .append(String.format("%-16s %d guest(s)   %s\n", "TOTAL", shown,
                 "RM" + String.format("%.2f", total)));
 
         return text.toString();
     }
 
-    private static String revenue(Hotel hotel)
+    private static String revenue(Hotel hotel, String filter)
     {
-        int live = hotel.getCustomerCount();
+        int live = 0;
         double liveTotal = 0;
 
-        for (int i = 0; i < live; i++)
+        for (int i = 0; i < hotel.getCustomerCount(); i++)
         {
-            liveTotal = liveTotal + hotel.getCustomers()[i].calcTotal();
+            Customer c = hotel.getCustomers()[i];
+
+            if (!matches(c.getRoom().getType(), filter)) continue;
+
+            live++;
+            liveTotal = liveTotal + c.calcTotal();
         }
 
-        int completed = hotel.getSalesCount();
-        double collected = hotel.salesTotal();
-
+        int completed = 0;
+        double collected = 0;
         Sale[] allSales = hotel.getAllSales();
 
         int memberSales = 0;
@@ -127,6 +181,18 @@ public class ReportBuilder
 
         for (int i = 0; i < allSales.length; i++)
         {
+            if (!matches(allSales[i].getRoomType(), filter)) continue;
+
+            if ("in house".equals(allSales[i].getPaymentMethod()))
+            {
+                // already counted under "customers checked in" above
+            }
+            else
+            {
+                completed++;
+                collected = collected + allSales[i].getTotal();
+            }
+
             if (allSales[i].getCustomerType().equals("Member"))
             {
                 memberSales++;
@@ -140,6 +206,7 @@ public class ReportBuilder
         }
 
         String text = heading("SALES SUMMARY")
+            + scopeLine(filter)
             + String.format("%-22s %d\n", "Customers checked in", live)
             + String.format("%-22s RM%.2f\n", "Current bookings", liveTotal)
             + String.format("%-22s %d\n", "Completed bookings", completed)
@@ -151,7 +218,7 @@ public class ReportBuilder
             + String.format("%-22s %d sale(s)   RM%.2f\n", "Non-members",
                 nonMemberSales, nonMemberTotal);
 
-        if (allSales.length == 0)
+        if (allSales.length == 0 || (live == 0 && completed == 0))
         {
             return text + "\nNo sales yet.\n";
         }
@@ -177,39 +244,64 @@ public class ReportBuilder
                 grandTotal / allSales.length);
     }
 
-    private static String sales(Hotel hotel)
+    private static String sales(Hotel hotel, String filter)
     {
         Sale[] sales = hotel.getSales();
         int count = hotel.getSalesCount();
 
         StringBuilder text = new StringBuilder();
-        text.append(heading("COMPLETED SALES"));
+        text.append(heading("COMPLETED SALES"))
+            .append(scopeLine(filter));
 
-        if (count == 0)
-        {
-            text.append("\nNo completed sale yet.\n");
-            return text.toString();
-        }
+        int shown = 0;
+        double total = 0;
 
         for (int i = count - 1; i >= 0; i--)
         {
+            if (!matches(sales[i].getRoomType(), filter)) continue;
+
+            shown++;
+            total = total + sales[i].getTotal();
             text.append(sales[i]).append('\n');
         }
 
+        if (shown == 0)
+        {
+            return text.toString() + "\nNo completed sale yet.\n";
+        }
+
         text.append(RULE)
-            .append(String.format("%-16s %d sale(s)   %s\n", "TOTAL", count,
-                "RM" + String.format("%.2f", hotel.salesTotal())));
+            .append(String.format("%-16s %d sale(s)   %s\n", "TOTAL", shown,
+                "RM" + String.format("%.2f", total)));
 
         return text.toString();
     }
 
-    private static String best(Hotel hotel)
+    private static String best(Hotel hotel, String filter)
     {
         Sale[] all = hotel.getSales();
         int count = hotel.getSalesCount();
 
         StringBuilder text = new StringBuilder();
-        text.append(heading("BEST SELLER AND MONTHLY SALES"));
+        text.append(heading("BEST SELLER AND MONTHLY SALES"))
+            .append(scopeLine(filter));
+
+        // Keep only the sales that pass the room-type filter
+        int kept = 0;
+        for (int i = 0; i < count; i++)
+        {
+            if (matches(all[i].getRoomType(), filter)) kept++;
+        }
+
+        Sale[] rows = new Sale[kept];
+        int n = 0;
+        for (int i = 0; i < count; i++)
+        {
+            if (matches(all[i].getRoomType(), filter)) rows[n++] = all[i];
+        }
+
+        all = rows;
+        count = kept;
 
         if (count == 0)
         {

@@ -8,8 +8,12 @@ public class SummaryScreen extends Screen
     private static final long serialVersionUID = 1L;
 
     private final JList<String> choices = new JList<String>(ReportBuilder.CHOICES);
+    private final JTextField roomSearchField = new JTextField();
     private final JTextArea report = new JTextArea();
     private final JLabel status = new JLabel(" ");
+
+    // Room type the report is narrowed to; empty means every type
+    private String roomFilter = "";
 
     public SummaryScreen(MainFrame app)
     {
@@ -59,12 +63,49 @@ public class SummaryScreen extends Screen
     {
         JPanel holder = new JPanel(new BorderLayout(0, 8));
         holder.setOpaque(false);
-        holder.add(caption("SUMMARY"), BorderLayout.NORTH);
+        holder.add(buildReportHead(), BorderLayout.NORTH);
 
         JScrollPane scroll = new JScrollPane(report);
         scroll.setBorder(BorderFactory.createLineBorder(BLOCK, 1));
         holder.add(scroll, BorderLayout.CENTER);
         return holder;
+    }
+
+    // The SUMMARY caption bar carries the room-type filter and its SUBMIT button
+    private JPanel buildReportHead()
+    {
+        JPanel head = new JPanel(new BorderLayout(10, 0));
+        head.setOpaque(true);
+        head.setBackground(BLOCK);
+
+        JLabel title = new JLabel("SUMMARY");
+        title.setFont(BODY);
+        title.setForeground(INK);
+        title.setBorder(new EmptyBorder(6, 12, 6, 12));
+        head.add(title, BorderLayout.WEST);
+
+        roomSearchField.setFont(SMALL);
+        roomSearchField.setPreferredSize(new Dimension(10, 28));
+        roomSearchField.setToolTipText("Type a room type, e.g. Big Room. Leave empty for every type.");
+        roomSearchField.addActionListener(e -> applyFilter());
+
+        JButton submit = new JButton("SUBMIT");
+        submit.setFont(SMALL);
+        submit.setOpaque(true);
+        submit.setBackground(CARD);
+        submit.setForeground(INK);
+        submit.setFocusPainted(false);
+        submit.setPreferredSize(new Dimension(96, 28));
+        submit.addActionListener(e -> applyFilter());
+
+        JPanel right = new JPanel(new BorderLayout(8, 0));
+        right.setOpaque(false);
+        right.setBorder(new EmptyBorder(0, 0, 0, 8));
+        right.add(roomSearchField, BorderLayout.CENTER);
+        right.add(submit, BorderLayout.EAST);
+
+        head.add(right, BorderLayout.CENTER);
+        return head;
     }
 
     private JPanel buildFooter()
@@ -106,16 +147,53 @@ public class SummaryScreen extends Screen
     }
 
     // Actions
+    private void applyFilter()
+    {
+        String typed = roomSearchField.getText().trim();
+
+        if (typed.length() == 0)
+        {
+            roomFilter = "";
+        }
+        else
+        {
+            // Accept any letter case, so "big room" finds "Big Room"
+            String found = null;
+
+            for (String type : hotel().getRoomTypes())
+            {
+                if (type.equalsIgnoreCase(typed))
+                {
+                    found = type;
+                    break;
+                }
+            }
+
+            if (found == null)
+            {
+                status.setText("No room type called \"" + typed + "\". Try: "
+                    + String.join(", ", hotel().getRoomTypes()));
+                return;
+            }
+
+            roomFilter = found;
+            roomSearchField.setText(found);
+        }
+
+        refresh();
+    }
     private void savePdf()
     {
         String choice = chosenReport();
+        String scope = (roomFilter.length() == 0) ? "" : "_" + roomFilter;
 
         File target = PdfWriter.askTarget(this, "Save report as PDF",
-            "hotel_report_" + PdfWriter.safeFileName(choice, "summary") + ".pdf");
+            "hotel_report_" + PdfWriter.safeFileName(choice + scope, "summary") + ".pdf");
 
         if (target == null) return;
 
-        PdfWriter pdf = new PdfWriter("Hotel summary report - " + choice);
+        PdfWriter pdf = new PdfWriter("Hotel summary report - " + choice
+            + (roomFilter.length() == 0 ? "" : " (" + roomFilter + ")"));
         pdf.addText(report.getText());
 
         if (pdf.save(target.getAbsolutePath()))
@@ -146,10 +224,13 @@ public class SummaryScreen extends Screen
     {
         String choice = chosenReport();
 
-        report.setText(ReportBuilder.build(hotel(), choice));
+        report.setText(ReportBuilder.build(hotel(), choice, roomFilter));
         report.setCaretPosition(0);
 
-        status.setText(choice + " - " + hotel().getRooms().length + " rooms, "
+        String scope = (roomFilter.length() == 0) ? "all room types" : roomFilter;
+
+        status.setText(choice + " - " + scope + " - "
+            + hotel().getRooms().length + " rooms, "
             + hotel().getCustomerCount() + " guest(s) in house, "
             + hotel().getSalesCount() + " completed sale(s)");
     }
