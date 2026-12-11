@@ -9,9 +9,9 @@ public class DataManager
     public static final String PRICE_FILE   = "hotel_prices.csv";
 
     private static final String BOOKING_HEADER =
-        "floor,room,No.ic,Name,Duration,total price,package,feedback validation,customer type";
+        "floor,room,No.ic,Name,Duration,total price,package,feedback validation,customer type,breakfast";
     private static final String SALES_HEADER =
-        "No.ic,Name,package,Duration,total price,payment method,customer type";
+        "No.ic,Name,package,Duration,total price,payment method,customer type,sale date";
     private static final String PRICE_HEADER = "package,price";
 
     // Save
@@ -59,7 +59,8 @@ public class DataManager
                    + c.getDayIn() + ","
                    + String.format("%.2f", c.calcTotal()) + ","
                    + quote(room.getType()) + ",,"
-                   + quote(c.getCustomerType()));
+                   + quote(c.getCustomerType()) + ","
+                   + (c.hasBreakfast() ? "yes" : "no"));
         }
         return writeAtomically(BOOKING_FILE, rows.toArray(new String[rows.size()]));
     }
@@ -87,8 +88,9 @@ public class DataManager
                 if (ic.length() == 0 || nights <= 0) continue;
 
                 boolean member = f.length > 8 && f[8].trim().equals("Member");
+                boolean breakfast = f.length > 9 && f[9].trim().equalsIgnoreCase("yes");
 
-                if (hotel.restoreBooking(ic, name, nights, floor, room, member)) loaded++;
+                if (hotel.restoreBooking(ic, name, nights, floor, room, member, breakfast)) loaded++;
             }
         }
         catch (IOException ex)
@@ -113,7 +115,8 @@ public class DataManager
                    + sale.getDayIn() + ","
                    + String.format("%.2f", sale.getTotal()) + ","
                    + quote(sale.getPaymentMethod()) + ","
-                   + quote(sale.getCustomerType()));
+                   + quote(sale.getCustomerType()) + ","
+                   + quote(sale.getSaleDate()));
         }
         return writeAtomically(SALES_FILE, rows.toArray(new String[rows.size()]));
     }
@@ -138,8 +141,10 @@ public class DataManager
                 String customerType = (f.length > 6) ? f[6].trim() : "Non-member";
                 if (customerType.length() == 0) customerType = "Non-member";
 
+                String saleDate = (f.length > 7) ? f[7].trim() : "";
+
                 hotel.restoreSale(ic, f[1].trim(), f[2].trim(),
-                    toInt(f[3], 0), toDouble(f[4]), f[5].trim(), customerType);
+                    toInt(f[3], 0), toDouble(f[4]), f[5].trim(), customerType, saleDate);
                 loaded++;
             }
         }

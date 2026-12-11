@@ -1,2 +1,4 @@
 # BlueJ compiles these on open; they are build output, not source
 *.class
+# stray squirrel-sql / gui binary produced at repo root
+hotel

@@ -1,3 +1,6 @@
+import java.text.SimpleDateFormat;
+import java.util.Date;
+
 public class Hotel
 {
     private Room[] rooms = new Room[36];
@@ -103,24 +106,48 @@ public class Hotel
 
     public boolean checkIn(String noIc, String name, int dayIn, String type, boolean member)
     {
+        return checkIn(noIc, name, dayIn, type, member, null, false);
+    }
+
+    public boolean checkIn(String noIc, String name, int dayIn, String type,
+                           boolean member, Room wanted, boolean breakfast)
+    {
         if (customerCount >= customers.length) return false;
 
-        Room room = findAvailableRoom(type);
+        Room room = null;
+
+        if (wanted != null && wanted.isAvailable() && wanted.getType().equals(type))
+        {
+            room = wanted;
+        }
+
+        if (room == null) room = findAvailableRoom(type);
         if (room == null) return false;
 
         room.book();
-        customers[customerCount] = createCustomer(noIc, name, room, dayIn, member);
+        customers[customerCount] = createCustomer(noIc, name, room, dayIn, member, breakfast);
         customerCount++;
         return true;
     }
 
     private Customer createCustomer(String noIc, String name, Room room, int dayIn, boolean member)
     {
-        if (member) return new Member(noIc, name, room, dayIn);
-        return new NonMember(noIc, name, room, dayIn);
+        return createCustomer(noIc, name, room, dayIn, member, false);
+    }
+
+    private Customer createCustomer(String noIc, String name, Room room, int dayIn,
+                                    boolean member, boolean breakfast)
+    {
+        if (member) return new Member(noIc, name, room, dayIn, breakfast);
+        return new NonMember(noIc, name, room, dayIn, breakfast);
     }
 
     public double estimateTotal(String type, int dayIn, boolean member)
+    {
+        return estimateTotal(type, dayIn, member, false);
+    }
+
+    public double estimateTotal(String type, int dayIn, boolean member, boolean breakfast)
     {
         Room room = findAvailableRoom(type);
 
@@ -128,7 +155,7 @@ public class Hotel
         {
             room = new Room(0, 0, type, priceOf(type));
         }
-        Customer preview = createCustomer("", "", room, dayIn, member);
+        Customer preview = createCustomer("", "", room, dayIn, member, breakfast);
         return preview.calcTotal();
     }
 
@@ -161,6 +188,12 @@ public class Hotel
     // Load
     public boolean restoreBooking(String noIc, String name, int dayIn, int floor, int roomNo, boolean member)
     {
+        return restoreBooking(noIc, name, dayIn, floor, roomNo, member, false);
+    }
+
+    public boolean restoreBooking(String noIc, String name, int dayIn, int floor, int roomNo,
+                                  boolean member, boolean breakfast)
+    {
         if (customerCount >= customers.length) return false;
         if (floor < 0 || floor > 2 || roomNo < 0 || roomNo > 11) return false;
 
@@ -168,7 +201,7 @@ public class Hotel
         if (room == null || !room.isAvailable()) return false;
 
         room.book();
-        customers[customerCount] = createCustomer(noIc, name, room, dayIn, member);
+        customers[customerCount] = createCustomer(noIc, name, room, dayIn, member, breakfast);
         customerCount++;
         return true;
     }
@@ -181,9 +214,17 @@ public class Hotel
     public boolean restoreSale(String noIc, String name, String roomType, int dayIn,
                                double total, String paymentMethod, String customerType)
     {
+        return restoreSale(noIc, name, roomType, dayIn, total, paymentMethod, customerType, "");
+    }
+
+    public boolean restoreSale(String noIc, String name, String roomType, int dayIn,
+                               double total, String paymentMethod, String customerType,
+                               String saleDate)
+    {
         makeRoomForOneMoreSale();
 
-        sales[salesCount] = new Sale(noIc, name, roomType, dayIn, total, paymentMethod, customerType);
+        sales[salesCount] = new Sale(noIc, name, roomType, dayIn, total, paymentMethod,
+            customerType, saleDate);
         salesCount++;
         return true;
     }
@@ -206,7 +247,7 @@ public class Hotel
 
         sales[salesCount] = new Sale(customer.getNoIc(), customer.getName(),
             customer.getRoom().getType(), customer.getDayIn(), total, paymentMethod,
-            customer.getCustomerType());
+            customer.getCustomerType(), new SimpleDateFormat("yyyy-MM-dd").format(new Date()));
         salesCount++;
     }
 

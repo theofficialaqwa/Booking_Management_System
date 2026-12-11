@@ -8,10 +8,15 @@ public class RegisterScreen extends Screen
     private final JTextField nameField = new JTextField();
     private final JTextField daysField = new JTextField();
     private final JComboBox<String> typeBox = new JComboBox<String>();
+    private final JCheckBox breakfastBox =
+        new JCheckBox("Breakfast included - RM" + (int) Customer.BREAKFAST_RATE + " per day");
+
+    private final JLabel heldLabel = new JLabel(" ");
 
     private final JPanel pictureHolder = new JPanel(new BorderLayout());
     private final JTextArea description = new JTextArea();
     private final JLabel status = new JLabel(" ");
+
 
     private final JButton registerButton = new JButton("Register");
     private final JButton pdfButton = new JButton("Save receipt as PDF");
@@ -46,8 +51,31 @@ public class RegisterScreen extends Screen
         body.setOpaque(false);
         body.add(buildForm(), BorderLayout.WEST);
         body.add(buildPicture(), BorderLayout.CENTER);
-        body.add(buildDescription(), BorderLayout.EAST);
+        body.add(buildRight(), BorderLayout.EAST);
         return body;
+    }
+
+    private JPanel buildRight()
+    {
+        JPanel column = new JPanel(new BorderLayout(0, 10));
+        column.setOpaque(false);
+        column.setPreferredSize(new Dimension(300, 0));
+
+        breakfastBox.setFont(BODY);
+        breakfastBox.setOpaque(false);
+        breakfastBox.setForeground(INK);
+        breakfastBox.setFocusPainted(false);
+        breakfastBox.setBorder(new EmptyBorder(8, 4, 8, 4));
+        breakfastBox.addActionListener(e -> updatePreview());
+
+        JPanel addOn = new JPanel(new BorderLayout(0, 6));
+        addOn.setOpaque(false);
+        addOn.add(caption("add-on"), BorderLayout.NORTH);
+        addOn.add(breakfastBox, BorderLayout.CENTER);
+
+        column.add(buildDescription(), BorderLayout.CENTER);
+        column.add(addOn, BorderLayout.SOUTH);
+        return column;
     }
 
     private JPanel buildForm()
@@ -101,6 +129,12 @@ public class RegisterScreen extends Screen
         status.setAlignmentX(Component.LEFT_ALIGNMENT);
         form.add(status);
 
+        heldLabel.setFont(BODY);
+        heldLabel.setForeground(new Color(15, 110, 45));
+        heldLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        form.add(Box.createVerticalStrut(8));
+        form.add(heldLabel);
+
         form.add(Box.createVerticalGlue());
         return form;
     }
@@ -116,15 +150,26 @@ public class RegisterScreen extends Screen
 
     private JPanel buildDescription()
     {
-        JPanel holder = new JPanel(new BorderLayout(0, 10));
+        JPanel holder = new JPanel(new BorderLayout(0, 4));
         holder.setOpaque(false);
-        holder.setPreferredSize(new Dimension(300, 0));
         holder.add(caption("description"), BorderLayout.NORTH);
         holder.add(new JScrollPane(description), BorderLayout.CENTER);
         return holder;
     }
 
     // Actions
+    public void holdRoom(Room room)
+    {
+        if (room == null)
+        {
+            heldLabel.setText(" ");
+            return;
+        }
+
+        heldLabel.setText("<html><b>Holding room " + (room.getRoomNo() + 1)
+            + ", floor " + (room.getFloor() + 1) + "</b></html>");
+    }
+
     public void prefill(String type)
     {
         if (type == null) return;
@@ -196,12 +241,25 @@ public class RegisterScreen extends Screen
 
         String type = typeChoice.toString();
 
-        if (!hotel().checkIn(ic, name, days, type, member))
+        Room wanted = app.takePendingRoom();
+        boolean breakfast = breakfastBox.isSelected();
+
+        if (wanted != null && !wanted.isAvailable())
+        {
+            heldLabel.setText(" ");
+            warn("Room " + (wanted.getRoomNo() + 1) + " on floor " + (wanted.getFloor() + 1)
+                + " was taken while you were filling in this form.\n\n"
+                + "Please pick another room from the availability screen.");
+            return;
+        }
+
+        if (!hotel().checkIn(ic, name, days, type, member, wanted, breakfast))
         {
             warn("No " + type + " room is free right now.");
             return;
         }
 
+        heldLabel.setText(" ");
         app.save();
 
         Customer guest = hotel().findCustomer(ic);
@@ -209,9 +267,11 @@ public class RegisterScreen extends Screen
 
         status.setText("<html>Registered <b>" + escape(name) + "</b><br>"
             + escape(type) + " for " + days + " day(s), total "
-            + money(guest.calcTotal()) + (member ? " (member discount)" : "") + "</html>");
+            + money(guest.calcTotal()) + (member ? " (member discount)" : "")
+            + (breakfast ? " (breakfast added)" : "") + "</html>");
 
         daysField.setText("");
+        breakfastBox.setSelected(false);
 
         if (!member)
         {
@@ -327,10 +387,12 @@ public class RegisterScreen extends Screen
         }
         catch (NumberFormatException e)
         {
-            return hotel().priceOf(type);
+            return 0.0;
         }
 
-        if (days <= 0) return hotel().priceOf(type);
-        return hotel().estimateTotal(type, days, app.currentAccount() != null);
+        if (days <= 0) return 0.0;
+
+        return hotel().estimateTotal(type, days, app.currentAccount() != null,
+            breakfastBox.isSelected());
     }
 }

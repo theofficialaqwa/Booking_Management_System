@@ -26,6 +26,10 @@ public class Receipts
             + String.format("  %-16s %s\n", "Room type", room.getType())
             + String.format("  %-16s RM%.2f\n", "Rate per night", room.getPrice())
             + String.format("  %-16s %d\n", "Number of days", customer.getDayIn())
+            + (customer.hasBreakfast()
+                ? String.format("  %-16s RM%.2f\n", "Breakfast/day", Customer.BREAKFAST_RATE)
+                  + String.format("  %-16s RM%.2f\n", "Breakfast total", customer.breakfastTotal())
+                : "")
             + dash
             + String.format("  %-16s RM%.2f\n", "Subtotal", customer.subtotal());
 

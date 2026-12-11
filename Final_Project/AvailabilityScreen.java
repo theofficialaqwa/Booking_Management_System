@@ -218,7 +218,7 @@ public class AvailabilityScreen extends Screen
             return;
         }
 
-        app.openRegister(room.getType());
+        app.openRegister(room.getType(), room);
     }
 
     // Refresh

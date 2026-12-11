@@ -7,9 +7,16 @@ public class Sale
     private double total;
     private String paymentMethod;
     private String customerType;
+    private String saleDate;
 
     public Sale(String noIc, String name, String roomType, int dayIn, double total,
                 String paymentMethod, String customerType)
+    {
+        this(noIc, name, roomType, dayIn, total, paymentMethod, customerType, "");
+    }
+
+    public Sale(String noIc, String name, String roomType, int dayIn, double total,
+                String paymentMethod, String customerType, String saleDate)
     {
         this.noIc = noIc;
         this.name = name;
@@ -18,6 +25,7 @@ public class Sale
         this.total = total;
         this.paymentMethod = paymentMethod;
         this.customerType = customerType;
+        this.saleDate = saleDate;
     }
 
     public String getNoIc()
@@ -53,6 +61,21 @@ public class Sale
     public String getCustomerType()
     {
         return customerType;
+    }
+
+    public String getSaleDate()
+    {
+        return saleDate;
+    }
+
+    public String getSaleMonth()
+    {
+        return saleDate.length() >= 7 ? saleDate.substring(0, 7) : "unknown";
+    }
+
+    public String getSaleYear()
+    {
+        return saleDate.length() >= 4 ? saleDate.substring(0, 4) : "unknown";
     }
 
     @Override

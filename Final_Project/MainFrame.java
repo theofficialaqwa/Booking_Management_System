@@ -28,6 +28,8 @@ public class MainFrame extends JFrame
 
     private Account currentAccount;
 
+    private Room pendingRoom;
+
     private boolean adminUnlocked = false;
 
     public MainFrame()
@@ -97,8 +99,22 @@ public class MainFrame extends JFrame
 
     public void openRegister(String type)
     {
+        openRegister(type, null);
+    }
+
+    public void openRegister(String type, Room room)
+    {
+        pendingRoom = room;
+        registerScreen.holdRoom(room);
         registerScreen.prefill(type);
         go(REGISTER);
+    }
+
+    public Room takePendingRoom()
+    {
+        Room room = pendingRoom;
+        pendingRoom = null;
+        return room;
     }
 
     // Save

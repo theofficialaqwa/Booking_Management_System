@@ -4,8 +4,9 @@ public class ReportBuilder
     public static final String IN_HOUSE = "Guests in house";
     public static final String REVENUE = "Revenue and spenders";
     public static final String SALES = "Completed sales";
+    public static final String BEST = "Best seller and monthly sales";
 
-    public static final String[] CHOICES = { OCCUPANCY, IN_HOUSE, REVENUE, SALES };
+    public static final String[] CHOICES = { OCCUPANCY, IN_HOUSE, REVENUE, SALES, BEST };
 
     private static final String RULE =
         "--------------------------------------------------------------\n";
@@ -19,6 +20,7 @@ public class ReportBuilder
         if (IN_HOUSE.equals(choice)) return inHouse(hotel);
         if (REVENUE.equals(choice)) return revenue(hotel);
         if (SALES.equals(choice)) return sales(hotel);
+        if (BEST.equals(choice)) return best(hotel);
 
         return heading("SUMMARY REPORT") + "\nChoose a report on the left.\n";
     }
@@ -197,6 +199,148 @@ public class ReportBuilder
         text.append(RULE)
             .append(String.format("%-16s %d sale(s)   %s\n", "TOTAL", count,
                 "RM" + String.format("%.2f", hotel.salesTotal())));
+
+        return text.toString();
+    }
+
+    private static String best(Hotel hotel)
+    {
+        Sale[] all = hotel.getAllSales();
+
+        StringBuilder text = new StringBuilder();
+        text.append(heading("BEST SELLER AND MONTHLY SALES"));
+
+        if (all.length == 0)
+        {
+            return text.append("\nNo completed sale yet.\n").toString();
+        }
+
+        String[] types = hotel.getRoomTypes();
+        int[] sold = new int[types.length];
+        double[] earned = new double[types.length];
+
+        for (int i = 0; i < all.length; i++)
+        {
+            for (int j = 0; j < types.length; j++)
+            {
+                if (types[j].equals(all[i].getRoomType()))
+                {
+                    sold[j]++;
+                    earned[j] = earned[j] + all[i].getTotal();
+                    break;
+                }
+            }
+        }
+
+        text.append("BEST SELLING ROOM TYPE\n");
+
+        int bestType = -1;
+        for (int i = 0; i < types.length; i++)
+        {
+            if (sold[i] > 0 && (bestType < 0 || sold[i] > sold[bestType])) bestType = i;
+        }
+
+        if (bestType < 0)
+        {
+            text.append("  no room type has sold yet\n");
+        }
+        else
+        {
+            text.append(String.format("  %-18s %d sale(s)   RM%.2f\n",
+                types[bestType], sold[bestType], earned[bestType]));
+        }
+
+        text.append(RULE).append("SALES BY MONTH\n");
+
+        String[] months = new String[all.length];
+        int monthCount = 0;
+
+        for (int i = 0; i < all.length; i++)
+        {
+            String month = all[i].getSaleMonth();
+            boolean seen = false;
+
+            for (int j = 0; j < monthCount; j++)
+            {
+                if (months[j].equals(month)) { seen = true; break; }
+            }
+            if (!seen) months[monthCount++] = month;
+        }
+
+        for (int i = 0; i < monthCount - 1; i++)
+        {
+            for (int j = 0; j < monthCount - 1 - i; j++)
+            {
+                if (months[j].compareTo(months[j + 1]) > 0)
+                {
+                    String swap = months[j];
+                    months[j] = months[j + 1];
+                    months[j + 1] = swap;
+                }
+            }
+        }
+
+        for (int i = 0; i < monthCount; i++)
+        {
+            int count = 0;
+            double total = 0;
+
+            for (int j = 0; j < all.length; j++)
+            {
+                if (all[j].getSaleMonth().equals(months[i]))
+                {
+                    count++;
+                    total = total + all[j].getTotal();
+                }
+            }
+            text.append(String.format("  %-10s %d sale(s)   RM%.2f\n", months[i], count, total));
+        }
+
+        text.append(RULE).append("SALES BY YEAR\n");
+
+        String[] years = new String[all.length];
+        int yearCount = 0;
+
+        for (int i = 0; i < all.length; i++)
+        {
+            String year = all[i].getSaleYear();
+            boolean seen = false;
+
+            for (int j = 0; j < yearCount; j++)
+            {
+                if (years[j].equals(year)) { seen = true; break; }
+            }
+            if (!seen) years[yearCount++] = year;
+        }
+
+        for (int i = 0; i < yearCount - 1; i++)
+        {
+            for (int j = 0; j < yearCount - 1 - i; j++)
+            {
+                if (years[j].compareTo(years[j + 1]) > 0)
+                {
+                    String swap = years[j];
+                    years[j] = years[j + 1];
+                    years[j + 1] = swap;
+                }
+            }
+        }
+
+        for (int i = 0; i < yearCount; i++)
+        {
+            int count = 0;
+            double total = 0;
+
+            for (int j = 0; j < all.length; j++)
+            {
+                if (all[j].getSaleYear().equals(years[i]))
+                {
+                    count++;
+                    total = total + all[j].getTotal();
+                }
+            }
+            text.append(String.format("  %-10s %d sale(s)   RM%.2f\n", years[i], count, total));
+        }
 
         return text.toString();
     }
