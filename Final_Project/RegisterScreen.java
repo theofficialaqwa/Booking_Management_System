@@ -4,9 +4,12 @@ import java.awt.*;
 
 public class RegisterScreen extends Screen
 {
+    private static final long serialVersionUID = 1L;
+
     private final JTextField icField = new JTextField();
     private final JTextField nameField = new JTextField();
     private final JTextField daysField = new JTextField();
+    private final JTextField dateField = new JTextField();
     private final JComboBox<String> typeBox = new JComboBox<String>();
     private final JCheckBox breakfastBox =
         new JCheckBox("Breakfast included - RM" + (int) Customer.BREAKFAST_RATE + " per day");
@@ -88,6 +91,7 @@ public class RegisterScreen extends Screen
         icField.setFont(BODY);
         nameField.setFont(BODY);
         daysField.setFont(BODY);
+        dateField.setFont(BODY);
         typeBox.setFont(BODY);
         typeBox.addActionListener(e -> updatePreview());
 
@@ -96,6 +100,8 @@ public class RegisterScreen extends Screen
         form.add(field("Name", nameField));
         form.add(Box.createVerticalStrut(12));
         form.add(field("Number of Days", daysField));
+        form.add(Box.createVerticalStrut(12));
+        form.add(field("Check-in Date (yyyy-mm-dd)", dateField));
         form.add(Box.createVerticalStrut(12));
         form.add(field("Room Type", typeBox));
         form.add(Box.createVerticalStrut(18));
@@ -241,6 +247,15 @@ public class RegisterScreen extends Screen
 
         String type = typeChoice.toString();
 
+        // A blank date means today; anything else must be a real calendar date
+        String dateText = dateField.getText().trim();
+
+        if (dateText.length() > 0 && !dateText.equals(Customer.normaliseDate(dateText)))
+        {
+            warn("Check-in date must be a real date, for example 2026-12-11.");
+            return;
+        }
+
         Room wanted = app.takePendingRoom();
         boolean breakfast = breakfastBox.isSelected();
 
@@ -253,7 +268,7 @@ public class RegisterScreen extends Screen
             return;
         }
 
-        if (!hotel().checkIn(ic, name, days, type, member, wanted, breakfast))
+        if (!hotel().checkIn(ic, name, days, type, member, wanted, breakfast, dateText))
         {
             warn("No " + type + " room is free right now.");
             return;
@@ -271,6 +286,7 @@ public class RegisterScreen extends Screen
             + (breakfast ? " (breakfast added)" : "") + "</html>");
 
         daysField.setText("");
+        dateField.setText("");
         breakfastBox.setSelected(false);
 
         if (!member)

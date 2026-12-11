@@ -5,6 +5,8 @@ import java.io.File;
 
 public abstract class Screen extends JPanel
 {
+    private static final long serialVersionUID = 1L;
+
     protected static final Color BLOCK = new Color(197, 208, 218);
     protected static final Color CARD = new Color(212, 220, 228);
     protected static final Color EMPTY = new Color(126, 200, 118);

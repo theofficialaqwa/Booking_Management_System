@@ -6,6 +6,8 @@ import java.util.Map;
 
 public class MainFrame extends JFrame
 {
+    private static final long serialVersionUID = 1L;
+
     public static final String HOME = "home";
     public static final String AVAIL = "availability";
     public static final String REGISTER = "register";

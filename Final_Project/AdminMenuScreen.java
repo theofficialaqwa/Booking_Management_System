@@ -3,6 +3,8 @@ import java.awt.*;
 
 public class AdminMenuScreen extends Screen
 {
+    private static final long serialVersionUID = 1L;
+
     public AdminMenuScreen(MainFrame app)
     {
         super(app);

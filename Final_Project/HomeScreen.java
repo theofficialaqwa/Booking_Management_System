@@ -5,6 +5,8 @@ import java.util.Random;
 
 public class HomeScreen extends Screen
 {
+    private static final long serialVersionUID = 1L;
+
     private final CardLayout actions = new CardLayout();
     private final JPanel actionCard = new JPanel(actions);
     private final JLabel whoLabel = new JLabel(" ");

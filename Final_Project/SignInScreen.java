@@ -3,6 +3,8 @@ import java.awt.*;
 
 public class SignInScreen extends Screen
 {
+    private static final long serialVersionUID = 1L;
+
     private final JTextField idField = new JTextField();
     private final JPasswordField passField = new JPasswordField();
     private final JLabel status = new JLabel(" ");

@@ -4,6 +4,8 @@ import java.awt.*;
 
 public class CheckOutScreen extends Screen
 {
+    private static final long serialVersionUID = 1L;
+
     private final JTextField icField = new JTextField();
     private final JRadioButton cashButton = new JRadioButton("Cash", true);
     private final JRadioButton cardButton = new JRadioButton("Card");

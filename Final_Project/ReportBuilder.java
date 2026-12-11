@@ -205,12 +205,13 @@ public class ReportBuilder
 
     private static String best(Hotel hotel)
     {
-        Sale[] all = hotel.getAllSales();
+        Sale[] all = hotel.getSales();
+        int count = hotel.getSalesCount();
 
         StringBuilder text = new StringBuilder();
         text.append(heading("BEST SELLER AND MONTHLY SALES"));
 
-        if (all.length == 0)
+        if (count == 0)
         {
             return text.append("\nNo completed sale yet.\n").toString();
         }
@@ -219,7 +220,7 @@ public class ReportBuilder
         int[] sold = new int[types.length];
         double[] earned = new double[types.length];
 
-        for (int i = 0; i < all.length; i++)
+        for (int i = 0; i < count; i++)
         {
             for (int j = 0; j < types.length; j++)
             {
@@ -250,12 +251,45 @@ public class ReportBuilder
                 types[bestType], sold[bestType], earned[bestType]));
         }
 
+        // Highest-selling month: most sales, ties broken by revenue
+        String bestMonth = "";
+        int bestMonthSales = 0;
+        double bestMonthTotal = 0;
+
+        for (int i = 0; i < count; i++)
+        {
+            String month = all[i].getSaleMonth();
+            int monthSales = 0;
+            double monthTotal = 0;
+
+            for (int j = 0; j < count; j++)
+            {
+                if (all[j].getSaleMonth().equals(month))
+                {
+                    monthSales++;
+                    monthTotal = monthTotal + all[j].getTotal();
+                }
+            }
+
+            if (monthSales > bestMonthSales
+                || (monthSales == bestMonthSales && monthTotal > bestMonthTotal))
+            {
+                bestMonth = month;
+                bestMonthSales = monthSales;
+                bestMonthTotal = monthTotal;
+            }
+        }
+
+        text.append(RULE).append("HIGHEST SELLING MONTH\n");
+        text.append(String.format("  %-10s %d sale(s)   RM%.2f\n",
+            bestMonth, bestMonthSales, bestMonthTotal));
+
         text.append(RULE).append("SALES BY MONTH\n");
 
-        String[] months = new String[all.length];
+        String[] months = new String[count];
         int monthCount = 0;
 
-        for (int i = 0; i < all.length; i++)
+        for (int i = 0; i < count; i++)
         {
             String month = all[i].getSaleMonth();
             boolean seen = false;
@@ -282,26 +316,26 @@ public class ReportBuilder
 
         for (int i = 0; i < monthCount; i++)
         {
-            int count = 0;
+            int inMonth = 0;
             double total = 0;
 
-            for (int j = 0; j < all.length; j++)
+            for (int j = 0; j < count; j++)
             {
                 if (all[j].getSaleMonth().equals(months[i]))
                 {
-                    count++;
+                    inMonth++;
                     total = total + all[j].getTotal();
                 }
             }
-            text.append(String.format("  %-10s %d sale(s)   RM%.2f\n", months[i], count, total));
+            text.append(String.format("  %-10s %d sale(s)   RM%.2f\n", months[i], inMonth, total));
         }
 
         text.append(RULE).append("SALES BY YEAR\n");
 
-        String[] years = new String[all.length];
+        String[] years = new String[count];
         int yearCount = 0;
 
-        for (int i = 0; i < all.length; i++)
+        for (int i = 0; i < count; i++)
         {
             String year = all[i].getSaleYear();
             boolean seen = false;
@@ -328,18 +362,18 @@ public class ReportBuilder
 
         for (int i = 0; i < yearCount; i++)
         {
-            int count = 0;
+            int inYear = 0;
             double total = 0;
 
-            for (int j = 0; j < all.length; j++)
+            for (int j = 0; j < count; j++)
             {
                 if (all[j].getSaleYear().equals(years[i]))
                 {
-                    count++;
+                    inYear++;
                     total = total + all[j].getTotal();
                 }
             }
-            text.append(String.format("  %-10s %d sale(s)   RM%.2f\n", years[i], count, total));
+            text.append(String.format("  %-10s %d sale(s)   RM%.2f\n", years[i], inYear, total));
         }
 
         return text.toString();

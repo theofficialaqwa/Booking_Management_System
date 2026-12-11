@@ -4,6 +4,8 @@ import java.awt.*;
 
 public class AvailabilityScreen extends Screen
 {
+    private static final long serialVersionUID = 1L;
+
     private static final int LIFT_COLUMN = 3;
 
     private final JButton[][] cells = new JButton[2][7];

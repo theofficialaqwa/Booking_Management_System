@@ -5,6 +5,8 @@ import java.io.File;
 
 public class SummaryScreen extends Screen
 {
+    private static final long serialVersionUID = 1L;
+
     private final JList<String> choices = new JList<String>(ReportBuilder.CHOICES);
     private final JTextArea report = new JTextArea();
     private final JLabel status = new JLabel(" ");

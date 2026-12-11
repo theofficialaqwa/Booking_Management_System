@@ -9,7 +9,7 @@ public class DataManager
     public static final String PRICE_FILE   = "hotel_prices.csv";
 
     private static final String BOOKING_HEADER =
-        "floor,room,No.ic,Name,Duration,total price,package,feedback validation,customer type,breakfast";
+        "floor,room,No.ic,Name,Duration,total price,package,feedback validation,customer type,breakfast,check-in date";
     private static final String SALES_HEADER =
         "No.ic,Name,package,Duration,total price,payment method,customer type,sale date";
     private static final String PRICE_HEADER = "package,price";
@@ -60,7 +60,8 @@ public class DataManager
                    + String.format("%.2f", c.calcTotal()) + ","
                    + quote(room.getType()) + ",,"
                    + quote(c.getCustomerType()) + ","
-                   + (c.hasBreakfast() ? "yes" : "no"));
+                   + (c.hasBreakfast() ? "yes" : "no") + ","
+                   + (c.getCheckInDate().length() == 0 ? "" : c.getCheckInDate()));
         }
         return writeAtomically(BOOKING_FILE, rows.toArray(new String[rows.size()]));
     }
@@ -89,8 +90,9 @@ public class DataManager
 
                 boolean member = f.length > 8 && f[8].trim().equals("Member");
                 boolean breakfast = f.length > 9 && f[9].trim().equalsIgnoreCase("yes");
+                String checkInDate = (f.length > 10) ? f[10].trim() : "";
 
-                if (hotel.restoreBooking(ic, name, nights, floor, room, member, breakfast)) loaded++;
+                if (hotel.restoreBooking(ic, name, nights, floor, room, member, breakfast, checkInDate)) loaded++;
             }
         }
         catch (IOException ex)

@@ -4,10 +4,13 @@ import java.awt.*;
 
 public class CustomerDataScreen extends Screen
 {
+    private static final long serialVersionUID = 1L;
+
     private final JTextField searchField = new JTextField();
     private final JTextField icField = new JTextField();
     private final JTextField nameField = new JTextField();
     private final JTextField daysField = new JTextField();
+    private final JTextField dateField = new JTextField();
     private final JComboBox<String> typeBox = new JComboBox<String>();
     private final JTextArea stayArea = new JTextArea();
     private final JLabel status = new JLabel(" ");
@@ -80,6 +83,7 @@ public class CustomerDataScreen extends Screen
         icField.setFont(BODY);
         nameField.setFont(BODY);
         daysField.setFont(BODY);
+        dateField.setFont(BODY);
         typeBox.setFont(BODY);
 
         form.add(field("Identity Card", icField));
@@ -87,6 +91,8 @@ public class CustomerDataScreen extends Screen
         form.add(field("Name", nameField));
         form.add(Box.createVerticalStrut(10));
         form.add(field("Number of Days", daysField));
+        form.add(Box.createVerticalStrut(10));
+        form.add(field("Check-in Date (yyyy-mm-dd)", dateField));
         form.add(Box.createVerticalStrut(10));
         form.add(field("Room Type", typeBox));
         return form;
@@ -130,6 +136,7 @@ public class CustomerDataScreen extends Screen
         icField.setEnabled(enabled);
         nameField.setEnabled(enabled);
         daysField.setEnabled(enabled);
+        dateField.setEnabled(enabled);
         typeBox.setEnabled(enabled);
         submit.setEnabled(enabled);
     }
@@ -162,6 +169,7 @@ public class CustomerDataScreen extends Screen
         icField.setText(guest.getNoIc());
         nameField.setText(guest.getName());
         daysField.setText("" + guest.getDayIn());
+        dateField.setText(guest.getCheckInDate());
 
         reloadTypes();
         typeBox.setSelectedItem(guest.getRoom().getType());
@@ -202,6 +210,8 @@ public class CustomerDataScreen extends Screen
             + "Room        : " + (room.getRoomNo() + 1) + "  (" + room.getType() + ")\n"
             + "Rate        : " + money(room.getPrice()) + " per night\n"
             + "Days        : " + guest.getDayIn() + "\n"
+            + "Check-in    : " + guest.getCheckInDate() + "\n"
+            + "Check-out   : " + guest.getCheckOutDate() + "\n"
             + "----------------------------------------------\n"
             + "Subtotal    : " + money(guest.subtotal()) + "\n"
             + (discount > 0
@@ -251,6 +261,14 @@ public class CustomerDataScreen extends Screen
 
         if (days <= 0) { warn("Number of days must be at least 1."); return; }
 
+        String dateText = dateField.getText().trim();
+
+        if (dateText.length() > 0 && !dateText.equals(Customer.normaliseDate(dateText)))
+        {
+            warn("Check-in date must be a real date, for example 2026-12-11.");
+            return;
+        }
+
         if (!newIc.equals(loadedIc))
         {
             Customer other = hotel().findCustomer(newIc);
@@ -291,6 +309,11 @@ public class CustomerDataScreen extends Screen
         guest.setNoIc(newIc);
         guest.setName(newName);
         guest.setDayIn(days);
+
+        if (dateText.length() > 0)
+        {
+            guest.setCheckInDate(dateText);
+        }
 
         app.save();
 

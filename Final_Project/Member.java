@@ -12,6 +12,12 @@ public class Member extends Customer
         super(noIc, name, room, dayIn, breakfast);
     }
 
+    public Member(String noIc, String name, Room room, int dayIn,
+                  String checkInDate, boolean breakfast)
+    {
+        super(noIc, name, room, dayIn, checkInDate, breakfast);
+    }
+
     @Override
     public double discountRate()
     {

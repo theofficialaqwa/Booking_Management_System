@@ -4,6 +4,8 @@ import java.awt.*;
 
 public class RoomDataScreen extends Screen
 {
+    private static final long serialVersionUID = 1L;
+
     private final JPanel typeList = new JPanel();
     private final JPanel pictureHolder = new JPanel(new BorderLayout());
     private final JTextArea description = new JTextArea();

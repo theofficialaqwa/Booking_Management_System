@@ -4,6 +4,8 @@ import java.awt.*;
 
 public class MyStayScreen extends Screen
 {
+    private static final long serialVersionUID = 1L;
+
     private final JLabel heading = new JLabel(" ");
     private final JTextArea stayArea = new JTextArea();
 
@@ -143,7 +145,8 @@ public class MyStayScreen extends Screen
         Customer guest = guest();
         if (guest == null) return;
 
-        stayArea.setText(Receipts.build(guest, payment(), "Still checked in"));
+        String stay = Receipts.build(guest, payment(), "Still checked in");
+        stayArea.setText(stay);
         stayArea.setCaretPosition(0);
     }
 

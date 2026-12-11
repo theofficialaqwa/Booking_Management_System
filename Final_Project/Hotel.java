@@ -112,6 +112,13 @@ public class Hotel
     public boolean checkIn(String noIc, String name, int dayIn, String type,
                            boolean member, Room wanted, boolean breakfast)
     {
+        return checkIn(noIc, name, dayIn, type, member, wanted, breakfast, null);
+    }
+
+    public boolean checkIn(String noIc, String name, int dayIn, String type,
+                           boolean member, Room wanted, boolean breakfast,
+                           String checkInDate)
+    {
         if (customerCount >= customers.length) return false;
 
         Room room = null;
@@ -125,21 +132,28 @@ public class Hotel
         if (room == null) return false;
 
         room.book();
-        customers[customerCount] = createCustomer(noIc, name, room, dayIn, member, breakfast);
+        customers[customerCount] = createCustomer(noIc, name, room, dayIn, member,
+            breakfast, checkInDate);
         customerCount++;
         return true;
     }
 
     private Customer createCustomer(String noIc, String name, Room room, int dayIn, boolean member)
     {
-        return createCustomer(noIc, name, room, dayIn, member, false);
+        return createCustomer(noIc, name, room, dayIn, member, false, null);
     }
 
     private Customer createCustomer(String noIc, String name, Room room, int dayIn,
                                     boolean member, boolean breakfast)
     {
-        if (member) return new Member(noIc, name, room, dayIn, breakfast);
-        return new NonMember(noIc, name, room, dayIn, breakfast);
+        return createCustomer(noIc, name, room, dayIn, member, breakfast, null);
+    }
+
+    private Customer createCustomer(String noIc, String name, Room room, int dayIn,
+                                    boolean member, boolean breakfast, String checkInDate)
+    {
+        if (member) return new Member(noIc, name, room, dayIn, checkInDate, breakfast);
+        return new NonMember(noIc, name, room, dayIn, checkInDate, breakfast);
     }
 
     public double estimateTotal(String type, int dayIn, boolean member)
@@ -194,6 +208,12 @@ public class Hotel
     public boolean restoreBooking(String noIc, String name, int dayIn, int floor, int roomNo,
                                   boolean member, boolean breakfast)
     {
+        return restoreBooking(noIc, name, dayIn, floor, roomNo, member, breakfast, null);
+    }
+
+    public boolean restoreBooking(String noIc, String name, int dayIn, int floor, int roomNo,
+                                  boolean member, boolean breakfast, String checkInDate)
+    {
         if (customerCount >= customers.length) return false;
         if (floor < 0 || floor > 2 || roomNo < 0 || roomNo > 11) return false;
 
@@ -201,7 +221,8 @@ public class Hotel
         if (room == null || !room.isAvailable()) return false;
 
         room.book();
-        customers[customerCount] = createCustomer(noIc, name, room, dayIn, member, breakfast);
+        customers[customerCount] = createCustomer(noIc, name, room, dayIn, member,
+            breakfast, checkInDate);
         customerCount++;
         return true;
     }
