@@ -119,6 +119,13 @@ public class MainFrame extends JFrame
         return room;
     }
 
+    // Lets go of a held room without booking it, e.g. when the guest picks
+    // another room type, which the held room cannot satisfy
+    public void releasePendingRoom()
+    {
+        pendingRoom = null;
+    }
+
     // Save
     public void save()
     {

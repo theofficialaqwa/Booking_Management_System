@@ -16,6 +16,8 @@ public class RegisterScreen extends Screen
 
     private final JLabel heldLabel = new JLabel(" ");
 
+    private Room heldRoom;
+
     private final JPanel pictureHolder = new JPanel(new BorderLayout());
     private final JTextArea description = new JTextArea();
     private final JLabel status = new JLabel(" ");
@@ -64,20 +66,31 @@ public class RegisterScreen extends Screen
         column.setOpaque(false);
         column.setPreferredSize(new Dimension(300, 0));
 
+        // Held room notice sits directly under the description, so the guest
+        // sees which room they are booking next to its details
+        heldLabel.setFont(BODY);
+        heldLabel.setForeground(new Color(15, 110, 45));
+        heldLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        heldLabel.setBorder(new EmptyBorder(0, 4, 0, 4));
+
+        JPanel details = new JPanel();
+        details.setOpaque(false);
+        details.setLayout(new BoxLayout(details, BoxLayout.Y_AXIS));
+        details.add(buildDescription());
+        details.add(Box.createVerticalStrut(6));
+        details.add(heldLabel);
+
+        // Breakfast checkbox sits under the held-room line, no caption bar
         breakfastBox.setFont(BODY);
         breakfastBox.setOpaque(false);
         breakfastBox.setForeground(INK);
         breakfastBox.setFocusPainted(false);
-        breakfastBox.setBorder(new EmptyBorder(8, 4, 8, 4));
+        breakfastBox.setAlignmentX(Component.LEFT_ALIGNMENT);
+        breakfastBox.setBorder(new EmptyBorder(6, 4, 6, 4));
         breakfastBox.addActionListener(e -> updatePreview());
 
-        JPanel addOn = new JPanel(new BorderLayout(0, 6));
-        addOn.setOpaque(false);
-        addOn.add(caption("add-on"), BorderLayout.NORTH);
-        addOn.add(breakfastBox, BorderLayout.CENTER);
-
-        column.add(buildDescription(), BorderLayout.CENTER);
-        column.add(addOn, BorderLayout.SOUTH);
+        column.add(details, BorderLayout.CENTER);
+        column.add(breakfastBox, BorderLayout.SOUTH);
         return column;
     }
 
@@ -135,12 +148,6 @@ public class RegisterScreen extends Screen
         status.setAlignmentX(Component.LEFT_ALIGNMENT);
         form.add(status);
 
-        heldLabel.setFont(BODY);
-        heldLabel.setForeground(new Color(15, 110, 45));
-        heldLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        form.add(Box.createVerticalStrut(8));
-        form.add(heldLabel);
-
         form.add(Box.createVerticalGlue());
         return form;
     }
@@ -166,14 +173,37 @@ public class RegisterScreen extends Screen
     // Actions
     public void holdRoom(Room room)
     {
-        if (room == null)
+        heldRoom = room;
+        showHeldRoom();
+    }
+
+    private void showHeldRoom()
+    {
+        if (heldRoom == null)
         {
             heldLabel.setText(" ");
             return;
         }
 
-        heldLabel.setText("<html><b>Holding room " + (room.getRoomNo() + 1)
-            + ", floor " + (room.getFloor() + 1) + "</b></html>");
+        heldLabel.setText("<html><b>Holding room " + (heldRoom.getRoomNo() + 1)
+            + ", floor " + (heldRoom.getFloor() + 1) + "</b></html>");
+    }
+
+    // The held room belongs to one type only. When the guest picks another
+    // type the hold no longer applies, so drop it instead of booking a
+    // different room than the one shown.
+    private void syncHeldRoom()
+    {
+        if (heldRoom == null) return;
+
+        Object chosen = typeBox.getSelectedItem();
+
+        if (chosen == null || !chosen.toString().equals(heldRoom.getType()))
+        {
+            heldRoom = null;
+            app.releasePendingRoom();
+            showHeldRoom();
+        }
     }
 
     public void prefill(String type)
@@ -261,7 +291,8 @@ public class RegisterScreen extends Screen
 
         if (wanted != null && !wanted.isAvailable())
         {
-            heldLabel.setText(" ");
+            heldRoom = null;
+            showHeldRoom();
             warn("Room " + (wanted.getRoomNo() + 1) + " on floor " + (wanted.getFloor() + 1)
                 + " was taken while you were filling in this form.\n\n"
                 + "Please pick another room from the availability screen.");
@@ -274,7 +305,8 @@ public class RegisterScreen extends Screen
             return;
         }
 
-        heldLabel.setText(" ");
+        heldRoom = null;
+        showHeldRoom();
         app.save();
 
         Customer guest = hotel().findCustomer(ic);
@@ -369,6 +401,9 @@ public class RegisterScreen extends Screen
 
         Object chosen = typeBox.getSelectedItem();
         if (chosen == null) return;
+
+        // Drop the hold if the guest has switched to a different room type
+        syncHeldRoom();
 
         String type = chosen.toString();
         int free = hotel().countAvailable(type);
